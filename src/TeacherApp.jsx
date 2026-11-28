@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Plus, Trash2, X, Loader2, BookOpen, ChevronDown,
   LogOut, Sparkles, Video, KeyRound, Check, Users, Phone, ClipboardCheck,
@@ -97,15 +98,19 @@ export default function TeacherApp() {
     })();
   }, [isAdmin]);
 
-  const persist = useCallback(async (next) => {
+  const saveChainRef = useRef(Promise.resolve());
+  const persist = useCallback((next) => {
     setSaving(true);
-    try {
-      await dbSet(CONTENT_KEY, next);
-      setStorageOffline(false);
-    } catch (e) {
-      setStorageOffline(true);
-    }
-    setSaving(false);
+    saveChainRef.current = saveChainRef.current.then(async () => {
+      try {
+        await dbSet(CONTENT_KEY, next);
+        setStorageOffline(false);
+      } catch (e) {
+        setStorageOffline(true);
+      }
+      setSaving(false);
+    });
+    return saveChainRef.current;
   }, []);
 
   const updateSubjects = (updater) => {
@@ -225,11 +230,19 @@ export default function TeacherApp() {
   })();
 
   const deleteStudent = async (studentUid) => {
-    if (!window.confirm("متأكد إنك عايز تمسح الطالب ده؟")) return;
+    if (!window.confirm("متأكد إنك عايز تمسح الطالب ده وكل بياناته؟")) return;
     try {
       await dbDelete(`${STUDENTS_KEY}/${studentUid}`);
-      setStudents((prev) => prev.filter((s) => s.uid !== studentUid));
     } catch (e) {}
+    try { await dbDelete(`${PAYMENTS_KEY}/${studentUid}`); } catch (e) {}
+    const lectureIds = subjects.flatMap((s) => (s.lectures || []).map((l) => l.id));
+    await Promise.all(
+      lectureIds.flatMap((lectureId) => [
+        dbDelete(`${QUIZ_RESULTS_KEY}/${lectureId}/${studentUid}`).catch(() => {}),
+        dbDelete(`${SUBMISSIONS_KEY}/${lectureId}/${studentUid}`).catch(() => {}),
+      ])
+    );
+    setStudents((prev) => prev.filter((s) => s.uid !== studentUid));
   };
 
   const loadSubmissions = async () => {
@@ -245,7 +258,7 @@ export default function TeacherApp() {
               lectureId,
               studentUid,
               ...node.answer,
-              grading: node.grading || null,
+              grading: node.grading && (node.grading.gradedAt || 0) >= (node.answer.submittedAt || 0) ? node.grading : null,
             });
           });
         });
@@ -265,6 +278,7 @@ export default function TeacherApp() {
 
   const gradeSubmission = async (row) => {
     const form = gradeForms[`${row.lectureId}/${row.studentUid}`] || {};
+    if (!(form.score || "").trim() && !(form.note || "").trim()) return;
     const grading = {
       status: "graded",
       score: (form.score || "").trim(),
@@ -378,9 +392,10 @@ export default function TeacherApp() {
 
   const editLecture = (subjectId, lectureId) => {
     const form = editForms[lectureId] || {};
-    const title = (form.title || "").trim();
-    const link = (form.link || "").trim();
-    const code = (form.code || "").trim();
+    const existing = subjects.find((s) => s.id === subjectId)?.lectures.find((l) => l.id === lectureId);
+    const title = (form.title ?? existing?.title ?? "").trim();
+    const link = (form.link ?? existing?.link ?? "").trim();
+    const code = (form.code ?? existing?.code ?? "").trim();
     if (!title || !link || !code) return;
     updateSubjects((prev) =>
       prev.map((s) =>
@@ -743,7 +758,7 @@ export default function TeacherApp() {
                                             <Upload size={15} /> اختار صورة الواجب
                                           </>
                                         )}
-                                        <input type="file" accept="image/*" hidden onChange={(e) => uploadHomework(s.id, l.id, e.target.files[0])} />
+                                        <input type="file" accept="image/*" hidden onChange={(e) => { uploadHomework(s.id, l.id, e.target.files[0]); e.target.value = ""; }} />
                                       </label>
                                     )}
                                   </div>
@@ -1128,6 +1143,11 @@ export default function TeacherApp() {
                   </button>
                 );
               })}
+            </div>
+            <div style={{ marginTop: 22, background: "#fff", borderRadius: 14, padding: 14, textAlign: "center" }}>
+              <QRCodeSVG value="https://alabtal-project-3.vercel.app" size={150} style={{ margin: "0 auto" }} />
+              <p style={{ fontSize: 11.5, color: "#1B1533", fontWeight: 700, marginTop: 9 }}>امسح الكود وادخل المنصة</p>
+              <p style={{ fontSize: 10, color: "#666666" }}>اطبعه على الملازم والبوسترات</p>
             </div>
           </div>
         </div>

@@ -10,6 +10,15 @@ export default async function handler(req, res) {
     return;
   }
 
+  const clean = messages
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+    .slice(-10)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+  if (clean.length === 0) {
+    res.status(400).json({ error: "messages required" });
+    return;
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     res.status(500).json({ error: "الخدمة مش متظبطة لسه، كلم المعلم." });
@@ -29,13 +38,13 @@ export default async function handler(req, res) {
         max_tokens: 500,
         system:
           "إنت مساعد تعليمي في منصة الأبطال، بتساعد طلاب من الصف الرابع الابتدائي للصف الثالث الثانوي في مصر. جاوب بالعربي بطريقة مبسطة وواضحة ومناسبة لسن الطالب. اشرح خطوة بخطوة لو السؤال محتاج كده. لو السؤال مش له علاقة بالمذاكرة أو المناهج الدراسية، اعتذر بلطف واطلب من الطالب يسأل عن حاجة تخص دراسته.",
-        messages,
+        messages: clean,
       }),
     });
 
     const data = await response.json();
     if (!response.ok) {
-      res.status(500).json({ error: data?.error?.message || "حصل خطأ، جرب تاني." });
+      res.status(500).json({ error: "حصل خطأ، جرب تاني." });
       return;
     }
 

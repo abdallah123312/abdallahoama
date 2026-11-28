@@ -45,6 +45,7 @@ function toEmbedUrl(url) {
 
 export default function StudentApp() {
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [subjects, setSubjects] = useState([]);
   const [openSubject, setOpenSubject] = useState(null);
   const [unlocked, setUnlocked] = useState({});
@@ -293,8 +294,10 @@ export default function StudentApp() {
       const c = await dbGet(CONTENT_KEY);
       list = normalizeSubjects(c);
       setSubjects(list);
+      setLoadError(false);
     } catch (e) {
       setSubjects([]);
+      setLoadError(true);
     }
     setReady(true);
     return list;
@@ -350,6 +353,11 @@ export default function StudentApp() {
       if (quizAnswers[q.id] === q.correct) score += 1;
     });
     setQuizResult({ score, total: qs.length });
+    if (qs.length > 0 && score === qs.length) {
+      import("canvas-confetti")
+        .then((m) => m.default({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#8B5CF6", "#FBBF24", "#2DD4BF"], disableForReducedMotion: true }))
+        .catch(() => {});
+    }
     if (student) {
       const record = { name: student.name, phone: student.phone, score, total: qs.length, lectureTitle: lecture.title, submittedAt: Date.now() };
       try {
@@ -574,10 +582,17 @@ export default function StudentApp() {
           </div>
         )}
 
-        {subjects.length === 0 && (
+        {subjects.length === 0 && !loadError && (
           <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 16, padding: "38px 20px", color: COLORS.muted }}>
             <Sparkles size={28} color={COLORS.gold} style={{ margin: "0 auto 10px" }} />
             <p style={{ fontSize: 14 }}>لسه مفيش مواد مضافة.</p>
+          </div>
+        )}
+
+        {subjects.length === 0 && loadError && (
+          <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 16, padding: "38px 20px", color: COLORS.muted }}>
+            <p style={{ fontSize: 14, marginBottom: 14 }}>حصلت مشكلة في الاتصال والمحاضرات محمّلتش.</p>
+            <button onClick={loadContent} style={{ padding: "10px 22px", borderRadius: 10, border: "none", background: COLORS.surface, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>حاول تاني</button>
           </div>
         )}
 
@@ -654,7 +669,7 @@ export default function StudentApp() {
                                   <input value={submitNote} onChange={(e) => setSubmitNote(e.target.value)} placeholder="ملاحظة (اختياري)" style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12.5, marginBottom: 8, boxSizing: "border-box", background: COLORS.card }} />
                                   <label className="flex items-center justify-center gap-2 w-full" style={{ padding: "12px", borderRadius: 8, border: `1.5px dashed ${COLORS.line}`, background: COLORS.card, cursor: "pointer", fontSize: 12.5, color: COLORS.muted }}>
                                     {submitUploading ? <Loader2 size={15} className="animate-spin" /> : (<><Upload size={14} /> اختار صورة الواجب</>)}
-                                    <input type="file" accept="image/*" hidden onChange={(e) => submitHomework(l, e.target.files[0])} />
+                                    <input type="file" accept="image/*" hidden onChange={(e) => { submitHomework(l, e.target.files[0]); e.target.value = ""; }} />
                                   </label>
                                   <button onClick={() => setSubmitPanelOpen(null)} style={{ marginTop: 8, width: "100%", background: "none", border: "none", color: COLORS.muted, fontSize: 11.5, cursor: "pointer" }}>إلغاء</button>
                                 </div>
@@ -680,7 +695,7 @@ export default function StudentApp() {
                               {codeErrors[l.id] && <p style={{ color: COLORS.red, fontSize: 12, marginTop: 6 }}>{codeErrors[l.id]}</p>}
                               {!isUnlocked && (() => {
                                 const myRequest = myPayments.find((p) => p.subjectName === s.name);
-                                if (myRequest) {
+                                if (myRequest && myRequest.decision?.status !== "rejected") {
                                   return (
                                     <div className="flex items-center gap-1" style={{ marginTop: 8, fontSize: 11.5, color: myRequest.decision ? (myRequest.decision.status === "approved" ? COLORS.teal : COLORS.red) : COLORS.gold }}>
                                       <Wallet size={12} />
