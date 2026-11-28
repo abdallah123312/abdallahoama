@@ -26,7 +26,7 @@ function LogoMark({ size = 50 }) {
 }
 const SUPPORT_PHONE = "01068350551";
 const SUPPORT_WA_LINK = `https://wa.me/20${SUPPORT_PHONE.slice(1)}`;
-const FACEBOOK_URL = "https://www.facebook.com/share/18rKSmYF8t/";
+const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61596776171825";
 
 function extractYouTubeId(url) {
   if (!url) return null;
