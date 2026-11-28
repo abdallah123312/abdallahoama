@@ -124,6 +124,16 @@ export default function StudentApp() {
     try {
       tid = await dbGet(`${STUDENT_INDEX_KEY}/${uid}`);
     } catch (e) {}
+    if (tid) {
+      // اتأكد إن ملف الطالب موجود فعلًا تحت المدرس ده (حماية من فهرس قديم)
+      setTeacherScope(tid);
+      try {
+        const prof = await dbGet(`${studentsKey()}/${uid}`);
+        if (!prof) tid = null;
+      } catch (e) {
+        tid = null;
+      }
+    }
     if (!tid) {
       setTeacherScope(FOUNDER_UID);
       try {

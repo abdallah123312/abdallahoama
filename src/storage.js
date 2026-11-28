@@ -37,7 +37,7 @@ export async function dbDelete(key) {
 // ===== نطاقات المدرسين (Multi-teacher) =====
 // كل بيانات أي مدرس (محتوى، طلاب، أكواد...) محفوظة تحت معرّفه: alabtal_content/{teacherUid}
 // الـ scope بيتحط مرة واحدة بعد تسجيل الدخول (للمعلم: معرّفه هو نفسه، وللطالب: معرّف معلمه)
-export const FOUNDER_UID = "w517eKCoEdQveAspAn8gMl81QJq2";
+export const FOUNDER_UID = "pFYlBy4mdfNZNIsgJ1VWZWCnvzv1";
 export const TEACHERS_KEY = "alabtal_teachers";
 export const STUDENT_INDEX_KEY = "alabtal_student_index";
 
