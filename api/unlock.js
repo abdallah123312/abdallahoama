@@ -79,15 +79,15 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { lectureId, code } = req.body || {};
-  if (!lectureId || typeof lectureId !== "string") {
-    res.status(400).json({ error: "lectureId required" });
+  const { teacherId, lectureId, code } = req.body || {};
+  if (!lectureId || typeof lectureId !== "string" || !teacherId || typeof teacherId !== "string") {
+    res.status(400).json({ error: "teacherId and lectureId required" });
     return;
   }
 
   try {
     const serviceToken = await getServiceToken();
-    const priv = await dbRead(`alabtal_content_private/${encodeURIComponent(lectureId)}`, serviceToken);
+    const priv = await dbRead(`alabtal_content_private/${encodeURIComponent(teacherId)}/${encodeURIComponent(lectureId)}`, serviceToken);
     if (!priv || !priv.link) {
       res.status(404).json({ error: "المحاضرة مش موجودة." });
       return;
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     }
 
     // من غير كود: الطالب فتحها قبل كده؟ اتأكد من حسابه بتوكنه هو
-    const entitled = await dbRead(`alabtal_students/${uid}/unlocked/${encodeURIComponent(lectureId)}`, idToken);
+    const entitled = await dbRead(`alabtal_students/${encodeURIComponent(teacherId)}/${uid}/unlocked/${encodeURIComponent(lectureId)}`, idToken);
     if (entitled === true) {
       res.status(200).json({ link: priv.link });
     } else {

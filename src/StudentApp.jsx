@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone } from "lucide-react";
 import { toast } from "sonner";
-import { dbGet, dbSet, normalizeSubjects, compressImage } from "./storage";
+import { dbGet, dbSet, normalizeSubjects, compressImage, setTeacherScope, teacherScope, contentKey, studentsKey, submissionsKey, paymentsKey, quizResultsKey, redemptionsKey, announcementsKey, TEACHERS_KEY, STUDENT_INDEX_KEY, FOUNDER_UID } from "./storage";
 import { auth } from "./firebase";
 import { GRADES } from "./grades";
 import { requestNotificationPermission } from "./onesignal";
@@ -14,15 +14,16 @@ const COLORS = {
   muted: "#A79FC4", surface: "#1E1B4B",
 };
 
-const CONTENT_KEY = "alabtal_content";
-const SUBMISSIONS_KEY = "alabtal_submissions";
-const PAYMENTS_KEY = "alabtal_payment_requests";
-const STUDENTS_KEY = "alabtal_students";
-const QUIZ_RESULTS_KEY = "alabtal_quiz_results";
-const REDEMPTIONS_KEY = "alabtal_code_redemptions";
-const ANN_KEY = "alabtal_announcements";
 const TEACHER_NAME = "عبدالله أسامة";
-const PLATFORM_NAME = "الأبطال";
+const PLATFORM_NAME = "أكاديمية النخبة";
+
+function LogoMark({ size = 50 }) {
+  return (
+    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #8B5CF6, #6D28D9)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid rgba(255,255,255,0.25)", flexShrink: 0 }}>
+      <Trophy size={Math.round(size * 0.52)} color="#FBBF24" />
+    </div>
+  );
+}
 const SUPPORT_PHONE = "01068350551";
 const SUPPORT_WA_LINK = `https://wa.me/20${SUPPORT_PHONE.slice(1)}`;
 const FACEBOOK_URL = "https://www.facebook.com/share/18rKSmYF8t/";
@@ -98,6 +99,47 @@ export default function StudentApp() {
   const [profileErr, setProfileErr] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
 
+  const [teachers, setTeachers] = useState({});
+  const [regTeacher, setRegTeacher] = useState("");
+  const [myTeacher, setMyTeacher] = useState(null);
+
+  // دليل المدرسين (بيانات عامة) + اختيار مدرس من رابط الدعوة ?t=
+  useEffect(() => {
+    (async () => {
+      try {
+        const t = await dbGet(TEACHERS_KEY);
+        if (t && typeof t === "object") {
+          setTeachers(t);
+          const fromLink = new URLSearchParams(window.location.search).get("t");
+          if (fromLink && t[fromLink]) setRegTeacher(fromLink);
+          else if (t[FOUNDER_UID]) setRegTeacher(FOUNDER_UID);
+        }
+      } catch (e) {}
+    })();
+  }, []);
+
+  // بيحدد مدرس الطالب من الفهرس ويرجع معرّفه (مع إصلاح تلقائي لطلاب النسخة القديمة)
+  const resolveScope = async (uid) => {
+    let tid = null;
+    try {
+      tid = await dbGet(`${STUDENT_INDEX_KEY}/${uid}`);
+    } catch (e) {}
+    if (!tid) {
+      setTeacherScope(FOUNDER_UID);
+      try {
+        const legacy = await dbGet(`${studentsKey()}/${uid}`);
+        if (legacy) {
+          tid = FOUNDER_UID;
+          try {
+            await dbSet(`${STUDENT_INDEX_KEY}/${uid}`, FOUNDER_UID);
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+    if (tid) setTeacherScope(tid);
+    return tid;
+  };
+
   useEffect(() => {
     const unsub = onAuthChange(async (user) => {
       if (!user) {
@@ -105,13 +147,19 @@ export default function StudentApp() {
         return;
       }
       try {
-        const profile = await dbGet(`${STUDENTS_KEY}/${user.uid}`);
+        const tid = await resolveScope(user.uid);
+        if (!tid) return;
+        const profile = await dbGet(`${studentsKey()}/${user.uid}`);
         if (profile) {
-          const session = { uid: user.uid, name: profile.name, phone: profile.phone, grade: profile.grade || GRADES[0] };
+          const session = { uid: user.uid, name: profile.name, phone: profile.phone, grade: profile.grade || GRADES[0], teacherId: tid };
           setStudent(session);
           setEntered(true);
           loadProgress(user.uid);
           loadUnlocked(user.uid);
+          try {
+            const tp = await dbGet(`${TEACHERS_KEY}/${tid}`);
+            if (tp) setMyTeacher(tp);
+          } catch (e) {}
         }
       } catch (e) {}
     });
@@ -120,7 +168,7 @@ export default function StudentApp() {
 
   const loadProgress = async (uid) => {
     try {
-      const p = await dbGet(`${STUDENTS_KEY}/${uid}/progress`);
+      const p = await dbGet(`${studentsKey()}/${uid}/progress`);
       setProgress(p && typeof p === "object" ? p : {});
     } catch (e) {
       setProgress({});
@@ -129,7 +177,7 @@ export default function StudentApp() {
 
   const loadUnlocked = async (uid) => {
     try {
-      const u = await dbGet(`${STUDENTS_KEY}/${uid}/unlocked`);
+      const u = await dbGet(`${studentsKey()}/${uid}/unlocked`);
       if (u && typeof u === "object") {
         setUnlocked((prev) => ({ ...prev, ...u }));
       }
@@ -141,7 +189,7 @@ export default function StudentApp() {
     const next = { ...progress, [lectureId]: true };
     setProgress(next);
     try {
-      await dbSet(`${STUDENTS_KEY}/${student.uid}/progress/${lectureId}`, true);
+      await dbSet(`${studentsKey()}/${student.uid}/progress/${lectureId}`, true);
     } catch (e) {}
   };
 
@@ -150,7 +198,7 @@ export default function StudentApp() {
       const mine = {};
       await Promise.all(
         (lectureIds || []).map(async (lectureId) => {
-          const node = await dbGet(`${SUBMISSIONS_KEY}/${lectureId}/${uid}`);
+          const node = await dbGet(`${submissionsKey()}/${lectureId}/${uid}`);
           if (node) mine[lectureId] = node;
         })
       );
@@ -172,7 +220,7 @@ export default function StudentApp() {
         note: submitNote.trim(),
         submittedAt: Date.now(),
       };
-      await dbSet(`${SUBMISSIONS_KEY}/${lecture.id}/${student.uid}/answer`, answer);
+      await dbSet(`${submissionsKey()}/${lecture.id}/${student.uid}/answer`, answer);
       setSubmissions((prev) => ({ ...prev, [lecture.id]: { ...(prev[lecture.id] || {}), answer } }));
       setSubmitNote("");
       setSubmitPanelOpen(null);
@@ -185,7 +233,7 @@ export default function StudentApp() {
 
   const loadMyPayments = async (uid) => {
     try {
-      const raw = await dbGet(`${PAYMENTS_KEY}/${uid}`);
+      const raw = await dbGet(`${paymentsKey()}/${uid}`);
       const list = raw && typeof raw === "object"
         ? Object.entries(raw).map(([requestId, node]) => ({ requestId, ...(node.request || {}), decision: node.decision || null }))
         : [];
@@ -208,7 +256,7 @@ export default function StudentApp() {
         note: paymentNote.trim(),
         createdAt: Date.now(),
       };
-      await dbSet(`${PAYMENTS_KEY}/${student.uid}/${requestId}/request`, request);
+      await dbSet(`${paymentsKey()}/${student.uid}/${requestId}/request`, request);
       setMyPayments((prev) => [{ requestId, ...request, decision: null }, ...prev]);
       setPaymentNote("");
       setPaymentPanelOpen(null);
@@ -227,19 +275,26 @@ export default function StudentApp() {
     if (!phone || phone.length < 8) { setAuthError("اكتب رقم موبايل صحيح."); return; }
     if (!password || password.length < 6) { setAuthError("كلمة السر لازم 6 حروف/أرقام على الأقل."); return; }
 
+    if (authMode === "register" && !regTeacher) { setAuthError("اختر المعلم بتاعك الأول."); return; }
+
     setAuthError("");
     setAuthLoading(true);
     try {
       if (authMode === "register") {
         const user = await registerStudent(phone, password);
+        setTeacherScope(regTeacher);
         const record = { name, phone, grade: authGrade, createdAt: Date.now() };
-        await dbSet(`${STUDENTS_KEY}/${user.uid}`, record);
-        setStudent({ uid: user.uid, name, phone, grade: authGrade });
+        await dbSet(`${STUDENT_INDEX_KEY}/${user.uid}`, regTeacher);
+        await dbSet(`${studentsKey()}/${user.uid}`, record);
+        setStudent({ uid: user.uid, name, phone, grade: authGrade, teacherId: regTeacher });
+        if (teachers[regTeacher]) setMyTeacher(teachers[regTeacher]);
         setEntered(true);
       } else {
         const user = await loginStudent(phone, password);
-        const profile = await dbGet(`${STUDENTS_KEY}/${user.uid}`);
-        setStudent({ uid: user.uid, name: profile?.name || "", phone, grade: profile?.grade || GRADES[0] });
+        const tid = await resolveScope(user.uid);
+        const profile = tid ? await dbGet(`${studentsKey()}/${user.uid}`) : null;
+        setStudent({ uid: user.uid, name: profile?.name || "", phone, grade: profile?.grade || GRADES[0], teacherId: tid });
+        if (tid && teachers[tid]) setMyTeacher(teachers[tid]);
         setEntered(true);
       }
     } catch (e) {
@@ -277,8 +332,8 @@ export default function StudentApp() {
     setProfileMsg("");
     setProfileSaving(true);
     try {
-      await dbSet(`${STUDENTS_KEY}/${student.uid}/name`, name);
-      await dbSet(`${STUDENTS_KEY}/${student.uid}/grade`, profileGrade);
+      await dbSet(`${studentsKey()}/${student.uid}/name`, name);
+      await dbSet(`${studentsKey()}/${student.uid}/grade`, profileGrade);
       if (profileNewPassword) {
         if (profileNewPassword.length < 6) {
           setProfileErr("كلمة السر الجديدة لازم تكون 6 حروف/أرقام على الأقل.");
@@ -303,7 +358,7 @@ export default function StudentApp() {
   const loadContent = async () => {
     let list = [];
     try {
-      const c = await dbGet(CONTENT_KEY);
+      const c = await dbGet(contentKey());
       list = normalizeSubjects(c);
       setSubjects(list);
       setLoadError(false);
@@ -317,7 +372,7 @@ export default function StudentApp() {
 
   const loadAnnouncement = async () => {
     try {
-      const raw = await dbGet(ANN_KEY);
+      const raw = await dbGet(announcementsKey());
       if (raw && typeof raw === "object") {
         const list = Object.values(raw).filter(Boolean).sort((a, b) => (b.at || 0) - (a.at || 0));
         if (list.length && Date.now() - (list[0].at || 0) < 30 * 24 * 3600 * 1000) setAnnouncement(list[0]);
@@ -343,10 +398,10 @@ export default function StudentApp() {
   const persistUnlock = async (lecture, codeUsed) => {
     if (!student) return;
     try {
-      await dbSet(`${STUDENTS_KEY}/${student.uid}/unlocked/${lecture.id}`, true);
+      await dbSet(`${studentsKey()}/${student.uid}/unlocked/${lecture.id}`, true);
     } catch (e) {}
     try {
-      await dbSet(`${REDEMPTIONS_KEY}/${lecture.id}/${student.uid}`, {
+      await dbSet(`${redemptionsKey()}/${lecture.id}/${student.uid}`, {
         name: student.name,
         phone: student.phone,
         code: codeUsed || "",
@@ -357,10 +412,11 @@ export default function StudentApp() {
 
   const callUnlock = async (lectureId, code) => {
     const token = await auth.currentUser?.getIdToken();
+    const teacherId = student?.teacherId || teacherScope();
     const res = await fetch("/api/unlock", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(code ? { lectureId, code } : { lectureId }),
+      body: JSON.stringify(code ? { teacherId, lectureId, code } : { teacherId, lectureId }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.link) throw new Error(data.error || "failed");
@@ -431,7 +487,7 @@ export default function StudentApp() {
     if (student) {
       const record = { name: student.name, phone: student.phone, score, total: qs.length, lectureTitle: lecture.title, submittedAt: Date.now() };
       try {
-        await dbSet(`${QUIZ_RESULTS_KEY}/${lecture.id}/${student.uid}`, record);
+        await dbSet(`${quizResultsKey()}/${lecture.id}/${student.uid}`, record);
       } catch (e) {}
     }
   };
@@ -472,14 +528,10 @@ export default function StudentApp() {
       <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif", display: "flex", flexDirection: "column" }}>
         <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
           <div style={{ position: "absolute", inset: 0, opacity: 0.05, backgroundImage: `repeating-linear-gradient(45deg, #fff 0 2px, transparent 2px 40px)` }} />
-          <img
-            src="/teacher-banner.png"
-            alt={TEACHER_NAME}
-            style={{ width: "100%", maxWidth: 340, borderRadius: 18, boxShadow: "0 16px 40px rgba(0,0,0,0.35)", marginBottom: 20, position: "relative" }}
-          />
-          <h1 style={{ fontWeight: 900, fontSize: 26, color: "#fff", marginBottom: 8, position: "relative" }}>منصة {PLATFORM_NAME}</h1>
+          <div style={{ position: "relative", marginBottom: 20 }}><LogoMark size={110} /></div>
+          <h1 style={{ fontWeight: 900, fontSize: 30, color: "#fff", marginBottom: 8, position: "relative" }}>{PLATFORM_NAME}</h1>
           <p style={{ fontSize: 13, color: "#8B95A3", maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
-            محاضراتك كلها في مكان واحد — سجل حسابك وابدأ رحلتك مع الأبطال.
+            محاضرات أفضل المدرسين في مكان واحد — اختر معلمك وابدأ التفوق.
           </p>
           <button
             onClick={() => setEntered(true)}
@@ -511,10 +563,10 @@ export default function StudentApp() {
         `}</style>
         <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
           <div className="flex items-center gap-3" style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
-            <img src="/teacher-banner.png" alt={TEACHER_NAME} style={{ width: 50, height: 50, borderRadius: 14, objectFit: "cover", border: "2px solid rgba(255,255,255,0.25)" }} />
+            <LogoMark size={50} />
             <div>
-              <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>منصة {PLATFORM_NAME}</h1>
-              <p style={{ fontSize: 12.5, color: "#B9C2CE" }}>مع {TEACHER_NAME}</p>
+              <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>{PLATFORM_NAME}</h1>
+              <p style={{ fontSize: 12.5, color: "#B9C2CE" }}>كل مدرسينك في مكان واحد</p>
             </div>
           </div>
         </div>
@@ -541,6 +593,17 @@ export default function StudentApp() {
                 <>
                   <label className="flex items-center gap-2" style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 6 }}><User size={13} /> الاسم</label>
                   <input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="اسمك بالكامل" style={{ width: "100%", padding: "11px 12px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 14, marginBottom: 12, boxSizing: "border-box" }} />
+                  <label className="flex items-center gap-2" style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 6 }}><Award size={13} /> اختر معلمك</label>
+                  <select
+                    value={regTeacher}
+                    onChange={(e) => setRegTeacher(e.target.value)}
+                    style={{ width: "100%", padding: "11px 12px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 14, marginBottom: 12, boxSizing: "border-box", background: COLORS.card, fontFamily: "'Tajawal', sans-serif" }}
+                  >
+                    <option value="">— اختر المعلم —</option>
+                    {Object.entries(teachers).map(([tid, t]) => (
+                      <option key={tid} value={tid}>{t.name}{t.subject ? ` — ${t.subject}` : ""}</option>
+                    ))}
+                  </select>
                   <label className="flex items-center gap-2" style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 6 }}><BookOpen size={13} /> إنت في أنهي صف؟</label>
                   <select
                     value={authGrade}
@@ -563,7 +626,7 @@ export default function StudentApp() {
               {authMode === "login" && (
                 <div className="flex items-center justify-end" style={{ marginBottom: 8 }}>
                   <a
-                    href={`${SUPPORT_WA_LINK}?text=${encodeURIComponent(`السلام عليكم، نسيت كلمة السر بتاعتي في منصة الأبطال. رقمي: ${authPhone || "..."}`)}`}
+                    href={`${SUPPORT_WA_LINK}?text=${encodeURIComponent(`السلام عليكم، نسيت كلمة السر بتاعتي في أكاديمية النخبة. رقمي: ${authPhone || "..."}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: COLORS.red, fontSize: 12, textDecoration: "underline" }}
@@ -611,10 +674,10 @@ export default function StudentApp() {
       `}</style>
       <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
         <div className="flex items-center gap-3" style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
-          <img src="/teacher-banner.png" alt={TEACHER_NAME} style={{ width: 50, height: 50, borderRadius: 14, objectFit: "cover", border: "2px solid rgba(255,255,255,0.25)" }} />
+          <LogoMark size={50} />
           <div>
-            <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>منصة {PLATFORM_NAME}</h1>
-            <p style={{ fontSize: 12.5, color: "#B9C2CE" }}>مع {TEACHER_NAME}</p>
+            <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>{PLATFORM_NAME}</h1>
+            <p style={{ fontSize: 12.5, color: "#B9C2CE" }}>مع {myTeacher?.name || "معلمك"}</p>
           </div>
           <button onClick={openProfile} className="flex items-center justify-center" style={{ marginRight: "auto", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, width: 36, height: 36, color: "#fff", cursor: "pointer" }} aria-label="الملف الشخصي">
             <Settings size={15} />

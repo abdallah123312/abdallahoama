@@ -34,6 +34,30 @@ export async function dbDelete(key) {
   if (!res.ok) throw new Error("فشل الحذف من قاعدة البيانات");
 }
 
+// ===== نطاقات المدرسين (Multi-teacher) =====
+// كل بيانات أي مدرس (محتوى، طلاب، أكواد...) محفوظة تحت معرّفه: alabtal_content/{teacherUid}
+// الـ scope بيتحط مرة واحدة بعد تسجيل الدخول (للمعلم: معرّفه هو نفسه، وللطالب: معرّف معلمه)
+export const FOUNDER_UID = "w517eKCoEdQveAspAn8gMl81QJq2";
+export const TEACHERS_KEY = "alabtal_teachers";
+export const STUDENT_INDEX_KEY = "alabtal_student_index";
+
+let _tid = null;
+export function setTeacherScope(tid) {
+  _tid = tid || null;
+}
+export function teacherScope() {
+  return _tid;
+}
+const sc = (base) => (_tid ? `${base}/${_tid}` : base);
+export const contentKey = () => sc("alabtal_content");
+export const studentsKey = () => sc("alabtal_students");
+export const submissionsKey = () => sc("alabtal_submissions");
+export const paymentsKey = () => sc("alabtal_payment_requests");
+export const quizResultsKey = () => sc("alabtal_quiz_results");
+export const redemptionsKey = () => sc("alabtal_code_redemptions");
+export const announcementsKey = () => sc("alabtal_announcements");
+export const privateKey = () => sc("alabtal_content_private");
+
 // Firebase Realtime Database يحول أي array لـ object أحيانًا (خصوصًا لو فاضي أو مش متسلسل).
 // الدالة دي بترجعه array تاني عشان .map/.flatMap ما تكسرش الصفحة.
 export function toArray(val) {

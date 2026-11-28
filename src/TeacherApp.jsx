@@ -6,9 +6,9 @@ const StatsCharts = React.lazy(() => import("./StatsCharts"));
 import {
   Plus, Trash2, X, Loader2, BookOpen, ChevronDown,
   LogOut, Sparkles, Video, KeyRound, Check, Users, Phone, ClipboardCheck,
-  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle, Megaphone, Download,
+  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle, Megaphone, Download, Trophy,
 } from "lucide-react";
-import { dbGet, dbSet, dbDelete, normalizeSubjects, toArray, compressImage } from "./storage";
+import { dbGet, dbSet, dbDelete, normalizeSubjects, toArray, compressImage, setTeacherScope, contentKey, studentsKey, submissionsKey, paymentsKey, quizResultsKey, redemptionsKey, announcementsKey, privateKey, TEACHERS_KEY, STUDENT_INDEX_KEY, FOUNDER_UID } from "./storage";
 import { GRADES } from "./grades";
 import { sendNewContentNotification } from "./onesignal";
 import { loginTeacher, registerTeacher, logout as authLogout, onAuthChange, createStudentAccountByTeacher } from "./auth";
@@ -20,15 +20,16 @@ const COLORS = {
   muted: "#A79FC4", surface: "#1E1B4B",
 };
 
-const CONTENT_KEY = "alabtal_content";
-const STUDENTS_KEY = "alabtal_students";
-const QUIZ_RESULTS_KEY = "alabtal_quiz_results";
-const SUBMISSIONS_KEY = "alabtal_submissions";
-const PAYMENTS_KEY = "alabtal_payment_requests";
-const CODE_REDEMPTIONS_KEY = "alabtal_code_redemptions";
-const ANN_KEY = "alabtal_announcements";
 const TEACHER_NAME = "عبدالله أسامة";
-const PLATFORM_NAME = "الأبطال";
+const PLATFORM_NAME = "أكاديمية النخبة";
+
+function LogoMark({ size = 50 }) {
+  return (
+    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #8B5CF6, #6D28D9)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid rgba(255,255,255,0.25)", flexShrink: 0 }}>
+      <Trophy size={Math.round(size * 0.52)} color="#FBBF24" />
+    </div>
+  );
+}
 
 function uid() {
   return Math.random().toString(36).slice(2, 10);
@@ -41,6 +42,12 @@ export default function TeacherApp() {
   const [storageOffline, setStorageOffline] = useState(false);
 
   const [isAdmin, setIsAdmin] = useState(false);
+  const [currentUid, setCurrentUid] = useState(null);
+  const [teacherProfile, setTeacherProfile] = useState(null);
+  const [needsProfile, setNeedsProfile] = useState(false);
+  const [profileNameInput, setProfileNameInput] = useState("");
+  const [profileSubjectInput, setProfileSubjectInput] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
@@ -89,24 +96,129 @@ export default function TeacherApp() {
   const [quizResultsLoading, setQuizResultsLoading] = useState(false);
 
   useEffect(() => {
-    const unsub = onAuthChange((user) => {
-      setIsAdmin(!!user);
+    const unsub = onAuthChange(async (user) => {
+      if (!user) {
+        setIsAdmin(false);
+        setCurrentUid(null);
+        setTeacherProfile(null);
+        setNeedsProfile(false);
+        setReady(true);
+        return;
+      }
+      setCurrentUid(user.uid);
+      setTeacherScope(user.uid);
+      try {
+        const prof = await dbGet(`${TEACHERS_KEY}/${user.uid}`);
+        if (prof && prof.name) {
+          setTeacherProfile(prof);
+          setIsAdmin(true);
+          setNeedsProfile(false);
+        } else if (user.uid === FOUNDER_UID) {
+          // حساب المؤسس كان موجود قبل نظام المدرسين — اعمله ملف تلقائيًا
+          const prof = { name: "أ. عبدالله أسامة", subject: "رياضيات", createdAt: Date.now() };
+          try {
+            await dbSet(`${TEACHERS_KEY}/${user.uid}`, prof);
+          } catch (e) {}
+          setTeacherProfile(prof);
+          setIsAdmin(true);
+          setNeedsProfile(false);
+        } else {
+          setNeedsProfile(true);
+          setIsAdmin(false);
+        }
+      } catch (e) {
+        setNeedsProfile(true);
+      }
       setReady(true);
     });
     return () => unsub();
   }, []);
 
+  const saveTeacherProfile = async () => {
+    const name = profileNameInput.trim();
+    const subject = profileSubjectInput.trim();
+    if (!name || !subject || !currentUid) return;
+    setProfileSaving(true);
+    try {
+      const prof = { name, subject, createdAt: Date.now() };
+      await dbSet(`${TEACHERS_KEY}/${currentUid}`, prof);
+      setTeacherProfile(prof);
+      setNeedsProfile(false);
+      setIsAdmin(true);
+      toast.success("أهلًا بيك في أكاديمية النخبة");
+    } catch (e) {
+      toast.error("متحفظش، جرب تاني");
+    }
+    setProfileSaving(false);
+  };
+
+  // نقل بيانات النسخة أحادية المعلم القديمة لحساب المؤسس (بتحصل مرة واحدة تلقائيًا)
+  const runFounderMigration = async () => {
+    try {
+      const scopedContent = await dbGet(contentKey());
+      if (scopedContent) return;
+      const legacy = await dbGet("alabtal_content");
+      if (!Array.isArray(legacy)) return;
+      await dbSet(contentKey(), legacy);
+      try {
+        const lp = await dbGet("alabtal_content_private");
+        if (lp && typeof lp === "object") {
+          const entries = Object.entries(lp).filter(([, v]) => v && typeof v === "object" && ("code" in v || "link" in v));
+          if (entries.length) {
+            await dbSet(privateKey(), Object.fromEntries(entries));
+            for (const [k] of entries) await dbDelete(`alabtal_content_private/${k}`);
+          }
+        }
+      } catch (e) {}
+      try {
+        const ls = await dbGet("alabtal_students");
+        if (ls && typeof ls === "object") {
+          for (const [suid, prof] of Object.entries(ls)) {
+            if (prof && typeof prof === "object" && prof.name) {
+              await dbSet(`${studentsKey()}/${suid}`, prof);
+              await dbSet(`${STUDENT_INDEX_KEY}/${suid}`, FOUNDER_UID);
+              await dbDelete(`alabtal_students/${suid}`);
+            }
+          }
+        }
+      } catch (e) {}
+      const moves = [
+        ["alabtal_quiz_results", quizResultsKey()],
+        ["alabtal_submissions", submissionsKey()],
+        ["alabtal_payment_requests", paymentsKey()],
+        ["alabtal_code_redemptions", redemptionsKey()],
+        ["alabtal_announcements", announcementsKey()],
+      ];
+      for (const [legacyKey, scopedKey] of moves) {
+        try {
+          const lv = await dbGet(legacyKey);
+          if (lv && typeof lv === "object") {
+            await dbSet(scopedKey, lv);
+            for (const k of Object.keys(lv)) await dbDelete(`${legacyKey}/${k}`);
+          }
+        } catch (e) {}
+      }
+      for (let i = 0; i < legacy.length; i++) {
+        try {
+          await dbDelete(`alabtal_content/${i}`);
+        } catch (e) {}
+      }
+      toast.success("تم نقل بيانات المنصة لحسابك في أكاديمية النخبة");
+    } catch (e) {}
+  };
+
   useEffect(() => {
     if (!isAdmin) return;
     (async () => {
+      if (currentUid === FOUNDER_UID) await runFounderMigration();
       try {
-        const c = await dbGet(CONTENT_KEY);
+        const c = await dbGet(contentKey());
         const list = normalizeSubjects(c);
         // الأكواد والروابط كانت بتتخزن في المحتوى العام — لو لسه موجودة هناك،
         // انقلها للعقدة الخاصة وامسحها من العام (هجرة تلقائية مرة واحدة)
         const rawHasSecrets = list.some((s) => s.lectures.some((l) => l.code || l.link));
         try {
-          const priv = await dbGet("alabtal_content_private");
+          const priv = await dbGet(privateKey());
           if (priv && typeof priv === "object") {
             list.forEach((s) =>
               s.lectures.forEach((l) => {
@@ -127,7 +239,7 @@ export default function TeacherApp() {
                 privMap[l.id] = { code: l.code || "", link: l.link || "" };
               })
             );
-            await dbSet("alabtal_content_private", privMap);
+            await dbSet(privateKey(), privMap);
             const publicCopy = list.map((s) => ({
               ...s,
               lectures: s.lectures.map((l) => {
@@ -135,7 +247,7 @@ export default function TeacherApp() {
                 return rest;
               }),
             }));
-            await dbSet(CONTENT_KEY, publicCopy);
+            await dbSet(contentKey(), publicCopy);
           } catch (e) {}
         }
       } catch (e) {}
@@ -155,7 +267,7 @@ export default function TeacherApp() {
             return rest;
           }),
         }));
-        await dbSet(CONTENT_KEY, publicCopy);
+        await dbSet(contentKey(), publicCopy);
         setStorageOffline(false);
       } catch (e) {
         setStorageOffline(true);
@@ -169,7 +281,7 @@ export default function TeacherApp() {
             priv[l.id] = { code: l.code || "", link: l.link || "" };
           });
         });
-        await dbSet("alabtal_content_private", priv);
+        await dbSet(privateKey(), priv);
       } catch (e) {}
       setSaving(false);
     });
@@ -216,7 +328,7 @@ export default function TeacherApp() {
   const loadStudents = async () => {
     setStudentsLoading(true);
     try {
-      const raw = await dbGet(STUDENTS_KEY);
+      const raw = await dbGet(studentsKey());
       const entries = raw && typeof raw === "object" ? Object.entries(raw) : [];
       const list = entries.map(([uid, rec]) => ({ ...rec, uid }));
       list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -230,7 +342,7 @@ export default function TeacherApp() {
   const loadQuizResults = async () => {
     setQuizResultsLoading(true);
     try {
-      const raw = await dbGet(QUIZ_RESULTS_KEY);
+      const raw = await dbGet(quizResultsKey());
       const perLecture = toArray(raw);
       const flat = perLecture.flatMap((lectureResults) => toArray(lectureResults)).filter(Boolean);
       flat.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
@@ -296,14 +408,15 @@ export default function TeacherApp() {
   const deleteStudent = async (studentUid) => {
     if (!window.confirm("متأكد إنك عايز تمسح الطالب ده وكل بياناته؟")) return;
     try {
-      await dbDelete(`${STUDENTS_KEY}/${studentUid}`);
+      await dbDelete(`${studentsKey()}/${studentUid}`);
     } catch (e) {}
-    try { await dbDelete(`${PAYMENTS_KEY}/${studentUid}`); } catch (e) {}
+    try { await dbDelete(`${STUDENT_INDEX_KEY}/${studentUid}`); } catch (e) {}
+    try { await dbDelete(`${paymentsKey()}/${studentUid}`); } catch (e) {}
     const lectureIds = subjects.flatMap((s) => (s.lectures || []).map((l) => l.id));
     await Promise.all(
       lectureIds.flatMap((lectureId) => [
-        dbDelete(`${QUIZ_RESULTS_KEY}/${lectureId}/${studentUid}`).catch(() => {}),
-        dbDelete(`${SUBMISSIONS_KEY}/${lectureId}/${studentUid}`).catch(() => {}),
+        dbDelete(`${quizResultsKey()}/${lectureId}/${studentUid}`).catch(() => {}),
+        dbDelete(`${submissionsKey()}/${lectureId}/${studentUid}`).catch(() => {}),
       ])
     );
     setStudents((prev) => prev.filter((s) => s.uid !== studentUid));
@@ -313,7 +426,7 @@ export default function TeacherApp() {
   const loadSubmissions = async () => {
     setSubmissionsLoading(true);
     try {
-      const raw = await dbGet(SUBMISSIONS_KEY);
+      const raw = await dbGet(submissionsKey());
       const rows = [];
       if (raw && typeof raw === "object") {
         Object.entries(raw).forEach(([lectureId, byStudent]) => {
@@ -351,7 +464,7 @@ export default function TeacherApp() {
       gradedAt: Date.now(),
     };
     try {
-      await dbSet(`${SUBMISSIONS_KEY}/${row.lectureId}/${row.studentUid}/grading`, grading);
+      await dbSet(`${submissionsKey()}/${row.lectureId}/${row.studentUid}/grading`, grading);
       setSubmissions((prev) =>
         prev.map((r) => (r.lectureId === row.lectureId && r.studentUid === row.studentUid ? { ...r, grading } : r))
       );
@@ -362,7 +475,7 @@ export default function TeacherApp() {
   const loadPayments = async () => {
     setPaymentsLoading(true);
     try {
-      const raw = await dbGet(PAYMENTS_KEY);
+      const raw = await dbGet(paymentsKey());
       const rows = [];
       if (raw && typeof raw === "object") {
         Object.entries(raw).forEach(([studentUid, byRequest]) => {
@@ -388,7 +501,7 @@ export default function TeacherApp() {
   const decidePayment = async (row, status) => {
     const decision = { status, decidedAt: Date.now() };
     try {
-      await dbSet(`${PAYMENTS_KEY}/${row.studentUid}/${row.requestId}/decision`, decision);
+      await dbSet(`${paymentsKey()}/${row.studentUid}/${row.requestId}/decision`, decision);
       setPaymentRequests((prev) =>
         prev.map((r) => (r.studentUid === row.studentUid && r.requestId === row.requestId ? { ...r, decision } : r))
       );
@@ -399,7 +512,7 @@ export default function TeacherApp() {
   const loadAnnouncements = async () => {
     setAnnLoading(true);
     try {
-      const raw = await dbGet(ANN_KEY);
+      const raw = await dbGet(announcementsKey());
       const list = raw && typeof raw === "object"
         ? Object.entries(raw).map(([id, node]) => ({ id, ...node })).sort((a, b) => (b.at || 0) - (a.at || 0))
         : [];
@@ -417,7 +530,7 @@ export default function TeacherApp() {
     try {
       const id = uid();
       const item = { text, at: Date.now() };
-      await dbSet(`${ANN_KEY}/${id}`, item);
+      await dbSet(`${announcementsKey()}/${id}`, item);
       setAnnouncements((prev) => [{ id, ...item }, ...prev]);
       setNewAnnText("");
       toast.success("اتنشر الإعلان للطلاب");
@@ -429,7 +542,7 @@ export default function TeacherApp() {
 
   const deleteAnnouncement = async (id) => {
     try {
-      await dbDelete(`${ANN_KEY}/${id}`);
+      await dbDelete(`${announcementsKey()}/${id}`);
       setAnnouncements((prev) => prev.filter((a) => a.id !== id));
       toast.success("اتمسح الإعلان");
     } catch (e) {
@@ -463,7 +576,8 @@ export default function TeacherApp() {
     setNewStudentSaving(true);
     try {
       const uid = await createStudentAccountByTeacher(phone, password);
-      await dbSet(`${STUDENTS_KEY}/${uid}`, { name, phone, grade: newStudentGrade, createdAt: Date.now() });
+      await dbSet(`${STUDENT_INDEX_KEY}/${uid}`, currentUid);
+      await dbSet(`${studentsKey()}/${uid}`, { name, phone, grade: newStudentGrade, createdAt: Date.now() });
       setNewStudentName("");
       setNewStudentPhone("");
       setNewStudentPassword("");
@@ -632,13 +746,34 @@ export default function TeacherApp() {
         select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
       `}</style>
       {!isAdmin ? (
+        needsProfile ? (
         <div className="flex items-center justify-center px-6" style={{ minHeight: "100vh" }}>
           <div className="w-full" style={{ maxWidth: 380 }}>
             <div className="flex items-center justify-center" style={{ marginBottom: 18 }}>
-              <img src="/teacher-banner.png" alt={TEACHER_NAME} style={{ width: 72, height: 72, borderRadius: 18, objectFit: "cover", boxShadow: "0 10px 24px rgba(30,27,75,0.25)" }} />
+              <LogoMark size={72} />
+            </div>
+            <h1 className="text-center" style={{ fontWeight: 900, fontSize: 25, color: COLORS.ink, marginBottom: 4 }}>كمّل ملفك كمدرس</h1>
+            <p className="text-center" style={{ color: COLORS.muted, fontSize: 13.5, marginBottom: 26 }}>خطوة أخيرة وتبدأ تضيف موادك ومحاضراتك وطلابك</p>
+            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 18, padding: 22 }}>
+              <label style={{ fontSize: 13, color: COLORS.muted, display: "block", marginBottom: 8 }}>اسمك كمعلم (بيظهر للطلاب)</label>
+              <input value={profileNameInput} onChange={(e) => setProfileNameInput(e.target.value)} placeholder="مثال: أ. أحمد سامي" style={{ width: "100%", padding: "13px 14px", borderRadius: 11, border: `1px solid ${COLORS.line}`, fontSize: 15, background: COLORS.paper, color: COLORS.ink, boxSizing: "border-box", marginBottom: 12 }} />
+              <label style={{ fontSize: 13, color: COLORS.muted, display: "block", marginBottom: 8 }}>المادة اللي بتدرّسها</label>
+              <input value={profileSubjectInput} onChange={(e) => setProfileSubjectInput(e.target.value)} placeholder="مثال: رياضيات / فيزياء / لغة عربية" style={{ width: "100%", padding: "13px 14px", borderRadius: 11, border: `1px solid ${COLORS.line}`, fontSize: 15, background: COLORS.paper, color: COLORS.ink, boxSizing: "border-box" }} />
+              <button onClick={saveTeacherProfile} disabled={profileSaving || !profileNameInput.trim() || !profileSubjectInput.trim()} className="flex items-center justify-center gap-2" style={{ width: "100%", marginTop: 16, padding: "13px 14px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+                {profileSaving ? <Loader2 size={18} className="animate-spin" /> : "ابدأ"}
+              </button>
+              <button onClick={handleAdminLogout} style={{ width: "100%", marginTop: 10, padding: "10px", borderRadius: 11, border: "none", background: "transparent", color: COLORS.muted, fontSize: 13, cursor: "pointer" }}>تسجيل الخروج</button>
+            </div>
+          </div>
+        </div>
+        ) : (
+        <div className="flex items-center justify-center px-6" style={{ minHeight: "100vh" }}>
+          <div className="w-full" style={{ maxWidth: 380 }}>
+            <div className="flex items-center justify-center" style={{ marginBottom: 18 }}>
+              <LogoMark size={72} />
             </div>
             <h1 className="text-center" style={{ fontWeight: 900, fontSize: 27, color: COLORS.ink, marginBottom: 4 }}>لوحة {PLATFORM_NAME}</h1>
-            <p className="text-center" style={{ color: COLORS.muted, fontSize: 13.5, marginBottom: 26 }}>دخول {TEACHER_NAME} — إدارة المواد والمحاضرات</p>
+            <p className="text-center" style={{ color: COLORS.muted, fontSize: 13.5, marginBottom: 26 }}>دخول المدرسين — إدارة المواد والمحاضرات والطلاب</p>
 
             <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 18, padding: 22, boxShadow: "0 8px 30px rgba(22,31,43,0.06)" }}>
               <div className="flex" style={{ marginBottom: 16, background: COLORS.paper, borderRadius: 10, padding: 4 }}>
@@ -685,15 +820,16 @@ export default function TeacherApp() {
             </div>
           </div>
         </div>
+        )
       ) : (
         <>
           <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "26px 16px 30px" }}>
             <div className="flex items-center justify-between" style={{ maxWidth: 760, margin: "0 auto" }}>
               <div className="flex items-center gap-3">
-                <img src="/teacher-banner.png" alt={TEACHER_NAME} style={{ width: 46, height: 46, borderRadius: 13, objectFit: "cover", border: "2px solid rgba(255,255,255,0.25)" }} />
+                <LogoMark size={46} />
                 <div>
                   <h1 style={{ fontWeight: 900, fontSize: 21, color: "#fff" }}>لوحة تحكم {PLATFORM_NAME}</h1>
-                  <p style={{ fontSize: 12, color: "#B9C2CE" }}>{TEACHER_NAME}</p>
+                  <p style={{ fontSize: 12, color: "#B9C2CE" }}>{teacherProfile?.name || ""}{teacherProfile?.subject ? ` · ${teacherProfile.subject}` : ""}</p>
                 </div>
               </div>
               <button onClick={handleAdminLogout} className="flex items-center gap-1" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, padding: "8px 12px", fontSize: 12.5, color: "#fff", cursor: "pointer" }}>
@@ -1291,8 +1427,8 @@ export default function TeacherApp() {
                         const codesText = subj ? subj.lectures.map((l) => `• ${l.title}: ${l.code}`).join("\n") : "";
                         const approved = row.decision?.status === "approved";
                         const msg = approved
-                          ? `أهلاً ${row.studentName}، تمت الموافقة على طلب فتح مادة ${row.subjectName} في منصة الأبطال ✅\nأكواد المحاضرات:\n${codesText}\nافتح المنصة واكتب الكود قدام كل محاضرة.`
-                          : `أهلاً ${row.studentName}، بخصوص طلبك لفتح مادة ${row.subjectName} في منصة الأبطال:`;
+                          ? `أهلاً ${row.studentName}، تمت الموافقة على طلب فتح مادة ${row.subjectName} في أكاديمية النخبة ✅\nأكواد المحاضرات:\n${codesText}\nافتح المنصة واكتب الكود قدام كل محاضرة.`
+                          : `أهلاً ${row.studentName}، بخصوص طلبك لفتح مادة ${row.subjectName} في أكاديمية النخبة:`;
                         const href = `https://wa.me/20${(row.studentPhone || "").replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(msg)}`;
                         return (
                           <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1 w-full" style={{ marginTop: 8, padding: "8px", borderRadius: 8, background: COLORS.tealSoft, color: COLORS.teal, fontSize: 12.5, fontWeight: 700, textDecoration: "none" }}>
@@ -1335,8 +1471,8 @@ export default function TeacherApp() {
               })}
             </div>
             <div style={{ marginTop: 22, background: "#fff", borderRadius: 14, padding: 14, textAlign: "center" }}>
-              <QRCodeSVG value="https://alabtal-project-3.vercel.app" size={150} style={{ margin: "0 auto" }} />
-              <p style={{ fontSize: 11.5, color: "#1B1533", fontWeight: 700, marginTop: 9 }}>امسح الكود وادخل المنصة</p>
+              <QRCodeSVG value={`${window.location.origin}/?t=${currentUid || ""}`} size={150} style={{ margin: "0 auto" }} />
+              <p style={{ fontSize: 11.5, color: "#1B1533", fontWeight: 700, marginTop: 9 }}>امسح الكود وسجل معايا في الأكاديمية</p>
               <p style={{ fontSize: 10, color: "#666666" }}>اطبعه على الملازم والبوسترات</p>
             </div>
           </div>
