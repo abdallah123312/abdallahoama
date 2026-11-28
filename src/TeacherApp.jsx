@@ -116,6 +116,17 @@ export default function TeacherApp() {
       } catch (e) {
         setStorageOffline(true);
       }
+      // نسخة موازية من الأكواد والروابط في عقدة خاصة (alabtal_content_private)
+      // عشان التحقق يبقى على السيرفر — فشلها مش بيوقف الحفظ الأساسي
+      try {
+        const priv = {};
+        (next || []).forEach((s) => {
+          (s.lectures || []).forEach((l) => {
+            priv[l.id] = { code: l.code || "", link: l.link || "" };
+          });
+        });
+        await dbSet("alabtal_content_private", priv);
+      } catch (e) {}
       setSaving(false);
     });
     return saveChainRef.current;
