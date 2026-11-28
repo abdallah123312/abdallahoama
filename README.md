@@ -281,4 +281,4 @@ const firebaseConfig = {
 ## Development
 
 The project source is maintained in a standard Vite layout (`src/`, `public/`, `api/`).
-Pushes to `main` deploy automatically to Vercel.
+Pushes to `main` deploy automatically to Vercel (production).
