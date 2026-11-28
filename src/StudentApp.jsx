@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone } from "lucide-react";
 import { toast } from "sonner";
 import { dbGet, dbSet, normalizeSubjects, compressImage } from "./storage";
+import { auth } from "./firebase";
 import { GRADES } from "./grades";
 import { requestNotificationPermission } from "./onesignal";
 import { registerStudent, loginStudent, logout as authLogout, onAuthChange, changePassword } from "./auth";
@@ -51,6 +52,7 @@ export default function StudentApp() {
   const [subjects, setSubjects] = useState([]);
   const [openSubject, setOpenSubject] = useState(null);
   const [unlocked, setUnlocked] = useState({});
+  const [unlockedLinks, setUnlockedLinks] = useState({});
   const [codeInputs, setCodeInputs] = useState({});
   const [codeErrors, setCodeErrors] = useState({});
   const [playing, setPlaying] = useState(null);
@@ -338,33 +340,74 @@ export default function StudentApp() {
     }
   }, [student]);
 
+  const persistUnlock = async (lecture, codeUsed) => {
+    if (!student) return;
+    try {
+      await dbSet(`${STUDENTS_KEY}/${student.uid}/unlocked/${lecture.id}`, true);
+    } catch (e) {}
+    try {
+      await dbSet(`${REDEMPTIONS_KEY}/${lecture.id}/${student.uid}`, {
+        name: student.name,
+        phone: student.phone,
+        code: codeUsed || "",
+        at: Date.now(),
+      });
+    } catch (e) {}
+  };
+
+  const callUnlock = async (lectureId, code) => {
+    const token = await auth.currentUser?.getIdToken();
+    const res = await fetch("/api/unlock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(code ? { lectureId, code } : { lectureId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.link) throw new Error(data.error || "failed");
+    return data.link;
+  };
+
   const tryUnlock = async (lecture) => {
     const input = (codeInputs[lecture.id] || "").trim();
-    if (input === lecture.code) {
+    if (!input) return;
+    try {
+      const link = await callUnlock(lecture.id, input);
       setUnlocked((prev) => ({ ...prev, [lecture.id]: true }));
       setCodeErrors((prev) => ({ ...prev, [lecture.id]: "" }));
+      setUnlockedLinks((prev) => ({ ...prev, [lecture.id]: link }));
+      persistUnlock(lecture, input);
       setPlaying(lecture.id);
-      if (student) {
-        try {
-          await dbSet(`${STUDENTS_KEY}/${student.uid}/unlocked/${lecture.id}`, true);
-        } catch (e) {}
-        try {
-          await dbSet(`${REDEMPTIONS_KEY}/${lecture.id}/${student.uid}`, {
-            name: student.name,
-            phone: student.phone,
-            code: lecture.code,
-            at: Date.now(),
-          });
-        } catch (e) {}
+    } catch (e) {
+      // انتقال مؤقت: محاضرة لسه متشفرتش على السيرفر وبياناتها القديمة موجودة
+      if (lecture.code && input === lecture.code) {
+        setUnlocked((prev) => ({ ...prev, [lecture.id]: true }));
+        setCodeErrors((prev) => ({ ...prev, [lecture.id]: "" }));
+        persistUnlock(lecture, input);
+        setPlaying(lecture.id);
+      } else {
+        setCodeErrors((prev) => ({ ...prev, [lecture.id]: e.message && e.message !== "failed" ? e.message : "الكود مش صح" }));
       }
-    } else {
-      setCodeErrors((prev) => ({ ...prev, [lecture.id]: "الكود مش صح" }));
+    }
+  };
+
+  const playLecture = async (lecture) => {
+    if (lecture.link || unlockedLinks[lecture.id]) {
+      setPlaying(lecture.id);
+      return;
+    }
+    try {
+      const link = await callUnlock(lecture.id);
+      setUnlockedLinks((prev) => ({ ...prev, [lecture.id]: link }));
+      setPlaying(lecture.id);
+    } catch (e) {
+      toast.error("مقدرتش أفتح الفيديو، جرب تاني");
     }
   };
 
   const gradeSubjectsEarly = student ? subjects.filter((s) => !s.grade || s.grade === student.grade) : subjects;
   const allLectures = gradeSubjectsEarly.flatMap((s) => s.lectures.map((l) => ({ ...l, subjectId: s.id })));
-  const playingLecture = allLectures.find((l) => l.id === playing);
+  const playingRaw = allLectures.find((l) => l.id === playing);
+  const playingLecture = playingRaw ? { ...playingRaw, link: unlockedLinks[playingRaw.id] || playingRaw.link } : null;
   const completedCount = allLectures.filter((l) => progress[l.id]).length;
   const badges = [
     { icon: Sparkles, label: "أول خطوة", earned: completedCount >= 1 },
@@ -681,7 +724,7 @@ export default function StudentApp() {
                                   <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>{l.title}</span>
                                 </div>
                                 {isUnlocked && (
-                                  <button onClick={() => setPlaying(l.id)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#fff", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
+                                  <button onClick={() => playLecture(l)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#fff", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
                                     <Play size={13} fill="#fff" /> شغّل
                                   </button>
                                 )}

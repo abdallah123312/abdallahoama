@@ -101,7 +101,43 @@ export default function TeacherApp() {
     (async () => {
       try {
         const c = await dbGet(CONTENT_KEY);
-        setSubjects(normalizeSubjects(c));
+        const list = normalizeSubjects(c);
+        // الأكواد والروابط كانت بتتخزن في المحتوى العام — لو لسه موجودة هناك،
+        // انقلها للعقدة الخاصة وامسحها من العام (هجرة تلقائية مرة واحدة)
+        const rawHasSecrets = list.some((s) => s.lectures.some((l) => l.code || l.link));
+        try {
+          const priv = await dbGet("alabtal_content_private");
+          if (priv && typeof priv === "object") {
+            list.forEach((s) =>
+              s.lectures.forEach((l) => {
+                if (priv[l.id]) {
+                  if (priv[l.id].code) l.code = priv[l.id].code;
+                  if (priv[l.id].link) l.link = priv[l.id].link;
+                }
+              })
+            );
+          }
+        } catch (e) {}
+        setSubjects(list);
+        if (rawHasSecrets) {
+          try {
+            const privMap = {};
+            list.forEach((s) =>
+              s.lectures.forEach((l) => {
+                privMap[l.id] = { code: l.code || "", link: l.link || "" };
+              })
+            );
+            await dbSet("alabtal_content_private", privMap);
+            const publicCopy = list.map((s) => ({
+              ...s,
+              lectures: s.lectures.map((l) => {
+                const { code, link, ...rest } = l;
+                return rest;
+              }),
+            }));
+            await dbSet(CONTENT_KEY, publicCopy);
+          } catch (e) {}
+        }
       } catch (e) {}
     })();
   }, [isAdmin]);
@@ -111,7 +147,15 @@ export default function TeacherApp() {
     setSaving(true);
     saveChainRef.current = saveChainRef.current.then(async () => {
       try {
-        await dbSet(CONTENT_KEY, next);
+        // النسخة العامة من غير الأكواد والروابط (دول في العقدة الخاصة بس)
+        const publicCopy = (next || []).map((s) => ({
+          ...s,
+          lectures: (s.lectures || []).map((l) => {
+            const { code, link, ...rest } = l;
+            return rest;
+          }),
+        }));
+        await dbSet(CONTENT_KEY, publicCopy);
         setStorageOffline(false);
       } catch (e) {
         setStorageOffline(true);
