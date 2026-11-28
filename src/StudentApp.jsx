@@ -109,10 +109,12 @@ export default function StudentApp() {
       try {
         const t = await dbGet(TEACHERS_KEY);
         if (t && typeof t === "object") {
-          setTeachers(t);
+          // بس المدرسين المفعّلين يظهروا للطلاب (المدرس الجديد بيستنى يدفع ويتفعل من الإدارة)
+          const active = Object.fromEntries(Object.entries(t).filter(([uid, v]) => v && (v.approved === true || uid === FOUNDER_UID)));
+          setTeachers(active);
           const fromLink = new URLSearchParams(window.location.search).get("t");
-          if (fromLink && t[fromLink]) setRegTeacher(fromLink);
-          else if (t[FOUNDER_UID]) setRegTeacher(FOUNDER_UID);
+          if (fromLink && active[fromLink]) setRegTeacher(fromLink);
+          else if (active[FOUNDER_UID]) setRegTeacher(FOUNDER_UID);
         }
       } catch (e) {}
     })();

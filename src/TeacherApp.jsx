@@ -6,7 +6,7 @@ const StatsCharts = React.lazy(() => import("./StatsCharts"));
 import {
   Plus, Trash2, X, Loader2, BookOpen, ChevronDown,
   LogOut, Sparkles, Video, KeyRound, Check, Users, Phone, ClipboardCheck,
-  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle, Megaphone, Download, Trophy,
+  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle, Megaphone, Download, Trophy, UserCheck, Clock,
 } from "lucide-react";
 import { dbGet, dbSet, dbDelete, normalizeSubjects, toArray, compressImage, setTeacherScope, contentKey, studentsKey, submissionsKey, paymentsKey, quizResultsKey, redemptionsKey, announcementsKey, privateKey, TEACHERS_KEY, STUDENT_INDEX_KEY, FOUNDER_UID } from "./storage";
 import { GRADES } from "./grades";
@@ -45,6 +45,8 @@ export default function TeacherApp() {
   const [currentUid, setCurrentUid] = useState(null);
   const [teacherProfile, setTeacherProfile] = useState(null);
   const [needsProfile, setNeedsProfile] = useState(false);
+  const [pendingApproval, setPendingApproval] = useState(false);
+  const [teacherRequests, setTeacherRequests] = useState([]);
   const [profileNameInput, setProfileNameInput] = useState("");
   const [profileSubjectInput, setProfileSubjectInput] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
@@ -102,6 +104,7 @@ export default function TeacherApp() {
         setCurrentUid(null);
         setTeacherProfile(null);
         setNeedsProfile(false);
+        setPendingApproval(false);
         setReady(true);
         return;
       }
@@ -110,12 +113,27 @@ export default function TeacherApp() {
       try {
         const prof = await dbGet(`${TEACHERS_KEY}/${user.uid}`);
         if (prof && prof.name) {
-          setTeacherProfile(prof);
-          setIsAdmin(true);
-          setNeedsProfile(false);
+          if (user.uid === FOUNDER_UID) {
+            if (prof.approved !== true) { try { await dbSet(`${TEACHERS_KEY}/${user.uid}`, { ...prof, approved: true }); } catch (e) {} }
+            setTeacherProfile(prof);
+            setIsAdmin(true);
+            setNeedsProfile(false);
+            setPendingApproval(false);
+          } else if (prof.approved === true) {
+            setTeacherProfile(prof);
+            setIsAdmin(true);
+            setNeedsProfile(false);
+            setPendingApproval(false);
+          } else {
+            // مدرس سجل ولسه مدفعش — حسابه بيستنى تفعيل الإدارة
+            setTeacherProfile(prof);
+            setIsAdmin(false);
+            setNeedsProfile(false);
+            setPendingApproval(true);
+          }
         } else if (user.uid === FOUNDER_UID) {
           // حساب المؤسس كان موجود قبل نظام المدرسين — اعمله ملف تلقائيًا
-          const prof = { name: "أ. عبدالله أسامة", subject: "رياضيات", createdAt: Date.now() };
+          const prof = { name: "أ. عبدالله أسامة", subject: "رياضيات", createdAt: Date.now(), approved: true };
           try {
             await dbSet(`${TEACHERS_KEY}/${user.uid}`, prof);
           } catch (e) {}
@@ -125,6 +143,7 @@ export default function TeacherApp() {
         } else {
           setNeedsProfile(true);
           setIsAdmin(false);
+          setPendingApproval(false);
         }
       } catch (e) {
         setNeedsProfile(true);
@@ -140,12 +159,18 @@ export default function TeacherApp() {
     if (!name || !subject || !currentUid) return;
     setProfileSaving(true);
     try {
-      const prof = { name, subject, createdAt: Date.now() };
+      const isFounder = currentUid === FOUNDER_UID;
+      const prof = { name, subject, createdAt: Date.now(), approved: isFounder };
       await dbSet(`${TEACHERS_KEY}/${currentUid}`, prof);
       setTeacherProfile(prof);
       setNeedsProfile(false);
-      setIsAdmin(true);
-      toast.success("أهلًا بيك في أكاديمية النخبة");
+      if (isFounder) {
+        setIsAdmin(true);
+        toast.success("أهلًا بيك في أكاديمية النخبة");
+      } else {
+        setPendingApproval(true);
+        toast.success("اتسجلت بنجاح — فاضل تفعيل حسابك");
+      }
     } catch (e) {
       toast.error("متحفظش، جرب تاني");
     }
@@ -365,11 +390,42 @@ export default function TeacherApp() {
     if (isAdmin && activeTab === "payments") loadPayments();
     if (isAdmin && activeTab === "students") loadStudents();
     if (isAdmin && activeTab === "announce") loadAnnouncements();
+    if (isAdmin && activeTab === "teachers") loadTeacherRequests();
     if (isAdmin && activeTab === "quizzes") {
       loadQuizResults();
       loadStudents();
     }
   }, [isAdmin, activeTab]);
+
+  // طلبات تفعيل المدرسين الجدد (للمؤسس بس — التسجيل ما بيكملش غير بعد الدفع والتفعيل)
+  const loadTeacherRequests = async () => {
+    try {
+      const all = await dbGet(TEACHERS_KEY);
+      if (all && typeof all === "object") {
+        setTeacherRequests(Object.entries(all).filter(([uid, t]) => uid !== FOUNDER_UID && t && t.name && t.approved !== true).map(([uid, t]) => ({ uid, ...t })));
+      }
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    if (isAdmin && currentUid === FOUNDER_UID) loadTeacherRequests();
+  }, [isAdmin, currentUid]);
+
+  const approveTeacher = async (t) => {
+    try {
+      await dbSet(`${TEACHERS_KEY}/${t.uid}`, { name: t.name, subject: t.subject, createdAt: t.createdAt || Date.now(), approved: true, approvedAt: Date.now() });
+      setTeacherRequests((p) => p.filter((x) => x.uid !== t.uid));
+      toast.success(`اتفعّل حساب ${t.name}`);
+    } catch (e) { toast.error("التفعيل فشل، جرب تاني"); }
+  };
+
+  const rejectTeacher = async (t) => {
+    try {
+      await dbDelete(`${TEACHERS_KEY}/${t.uid}`);
+      setTeacherRequests((p) => p.filter((x) => x.uid !== t.uid));
+      toast.success("اتشال الطلب");
+    } catch (e) { toast.error("الحذف فشل، جرب تاني"); }
+  };
 
   const filteredStudents = students.filter((st) => {
     const q = studentQuery.trim();
@@ -720,6 +776,7 @@ export default function TeacherApp() {
     payments: "طلبات الدفع",
     quizzes: "الإحصائيات",
     announce: "الإعلانات",
+    teachers: "طلبات المدرسين",
   };
   const MENU_ITEMS = [
     { key: "subjects", label: "المواد", icon: BookOpen, badge: 0 },
@@ -728,6 +785,7 @@ export default function TeacherApp() {
     { key: "payments", label: "طلبات الدفع", icon: Wallet, badge: pendingPayments },
     { key: "quizzes", label: "الإحصائيات", icon: ClipboardCheck, badge: 0 },
     { key: "announce", label: "الإعلانات", icon: Megaphone, badge: 0 },
+    ...(currentUid === FOUNDER_UID ? [{ key: "teachers", label: "طلبات المدرسين", icon: UserCheck, badge: teacherRequests.length }] : []),
   ];
 
   if (!ready) {
@@ -746,7 +804,26 @@ export default function TeacherApp() {
         select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
       `}</style>
       {!isAdmin ? (
-        needsProfile ? (
+        pendingApproval ? (
+        <div className="flex items-center justify-center px-6" style={{ minHeight: "100vh" }}>
+          <div className="w-full" style={{ maxWidth: 380 }}>
+            <div className="flex items-center justify-center" style={{ marginBottom: 18 }}>
+              <LogoMark size={72} />
+            </div>
+            <h1 className="text-center" style={{ fontWeight: 900, fontSize: 25, color: COLORS.ink, marginBottom: 4 }}>حسابك قيد التفعيل</h1>
+            <p className="text-center" style={{ color: COLORS.muted, fontSize: 13.5, marginBottom: 26 }}>أهلًا {teacherProfile?.name || ""} — تسجيلك وصلنا بنجاح</p>
+            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 18, padding: 22, textAlign: "center" }}>
+              <Clock size={34} color={COLORS.gold} style={{ margin: "0 auto 12px" }} />
+              <p style={{ fontSize: 14.5, color: COLORS.ink, lineHeight: 1.9 }}>عشان لوحة التحكم بتاعتك تفتح، لازم الاشتراك يتدفع الأول. كلّم إدارة الأكاديمية على واتساب وهيتم تفعيل حسابك فورًا بعد الدفع.</p>
+              <a href={`https://wa.me/201068350551?text=${encodeURIComponent(`سلام، أنا ${teacherProfile?.name || ""}، مدرس ${teacherProfile?.subject || ""}. سجلت في أكاديمية النخبة وعايز أفعّل حسابي.`)}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2" style={{ width: "100%", marginTop: 16, padding: "13px 14px", borderRadius: 11, background: "#1FA855", color: "#fff", fontSize: 15, fontWeight: 700, textDecoration: "none", boxSizing: "border-box" }}>
+                <MessageCircle size={18} /> كلّم الإدارة واتساب
+              </a>
+              <button onClick={() => window.location.reload()} style={{ width: "100%", marginTop: 10, padding: "11px", borderRadius: 11, border: `1px solid ${COLORS.line}`, background: "transparent", color: COLORS.ink, fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>دفعت؟ حدّث الحالة</button>
+              <button onClick={handleAdminLogout} style={{ width: "100%", marginTop: 6, padding: "10px", borderRadius: 11, border: "none", background: "transparent", color: COLORS.muted, fontSize: 13, cursor: "pointer" }}>تسجيل الخروج</button>
+            </div>
+          </div>
+        </div>
+        ) : needsProfile ? (
         <div className="flex items-center justify-center px-6" style={{ minHeight: "100vh" }}>
           <div className="w-full" style={{ maxWidth: 380 }}>
             <div className="flex items-center justify-center" style={{ marginBottom: 18 }}>
@@ -1333,6 +1410,31 @@ export default function TeacherApp() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "teachers" && currentUid === FOUNDER_UID && (
+              <div>
+                {teacherRequests.length === 0 && (
+                  <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 16, padding: "34px 20px", color: COLORS.muted }}>
+                    <UserCheck size={26} color={COLORS.gold} style={{ margin: "0 auto 10px" }} />
+                    <p style={{ fontSize: 14 }}>مفيش طلبات تفعيل مستنية. أي مدرس جديد يسجل هيظهر هنا.</p>
+                  </div>
+                )}
+                <div className="flex flex-col" style={{ gap: 10 }}>
+                  {teacherRequests.map((t) => (
+                    <div key={t.uid} className="flex items-center justify-between" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "14px 16px", gap: 10, flexWrap: "wrap" }}>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: COLORS.ink }}>{t.name}</div>
+                        <div style={{ fontSize: 12, color: COLORS.muted, marginTop: 3 }}>{t.subject || ""}{t.createdAt ? ` · سجل ${new Date(t.createdAt).toLocaleDateString("ar-EG")}` : ""}</div>
+                      </div>
+                      <div className="flex" style={{ gap: 8 }}>
+                        <button onClick={() => approveTeacher(t)} style={{ padding: "9px 18px", borderRadius: 9, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>تفعيل</button>
+                        <button onClick={() => rejectTeacher(t)} style={{ padding: "9px 14px", borderRadius: 9, border: `1px solid ${COLORS.line}`, background: "transparent", color: COLORS.muted, fontSize: 13, cursor: "pointer" }}>حذف الطلب</button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
