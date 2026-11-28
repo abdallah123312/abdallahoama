@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { toast } from "sonner";
+
+const StatsCharts = React.lazy(() => import("./StatsCharts"));
 import {
   Plus, Trash2, X, Loader2, BookOpen, ChevronDown,
   LogOut, Sparkles, Video, KeyRound, Check, Users, Phone, ClipboardCheck,
-  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle,
+  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle, Megaphone, Download,
 } from "lucide-react";
 import { dbGet, dbSet, dbDelete, normalizeSubjects, toArray, compressImage } from "./storage";
 import { GRADES } from "./grades";
@@ -23,6 +26,7 @@ const QUIZ_RESULTS_KEY = "alabtal_quiz_results";
 const SUBMISSIONS_KEY = "alabtal_submissions";
 const PAYMENTS_KEY = "alabtal_payment_requests";
 const CODE_REDEMPTIONS_KEY = "alabtal_code_redemptions";
+const ANN_KEY = "alabtal_announcements";
 const TEACHER_NAME = "عبدالله أسامة";
 const PLATFORM_NAME = "الأبطال";
 
@@ -71,6 +75,10 @@ export default function TeacherApp() {
   const [imagePreview, setImagePreview] = useState(null);
   const [paymentRequests, setPaymentRequests] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [announcements, setAnnouncements] = useState([]);
+  const [annLoading, setAnnLoading] = useState(false);
+  const [newAnnText, setNewAnnText] = useState("");
+  const [annSaving, setAnnSaving] = useState(false);
 
   const [activeTab, setActiveTab] = useState("subjects");
   const [students, setStudents] = useState([]);
@@ -189,6 +197,7 @@ export default function TeacherApp() {
     if (isAdmin && activeTab === "homework") loadSubmissions();
     if (isAdmin && activeTab === "payments") loadPayments();
     if (isAdmin && activeTab === "students") loadStudents();
+    if (isAdmin && activeTab === "announce") loadAnnouncements();
     if (isAdmin && activeTab === "quizzes") {
       loadQuizResults();
       loadStudents();
@@ -243,6 +252,7 @@ export default function TeacherApp() {
       ])
     );
     setStudents((prev) => prev.filter((s) => s.uid !== studentUid));
+    toast.success("اتمسح الطالب وبياناته");
   };
 
   const loadSubmissions = async () => {
@@ -290,6 +300,7 @@ export default function TeacherApp() {
       setSubmissions((prev) =>
         prev.map((r) => (r.lectureId === row.lectureId && r.studentUid === row.studentUid ? { ...r, grading } : r))
       );
+      toast.success("اتصحح الواجب");
     } catch (e) {}
   };
 
@@ -326,7 +337,64 @@ export default function TeacherApp() {
       setPaymentRequests((prev) =>
         prev.map((r) => (r.studentUid === row.studentUid && r.requestId === row.requestId ? { ...r, decision } : r))
       );
+      toast.success(status === "approved" ? "اتقبل الطلب — ابعت الأكواد للطالب" : "اترفض الطلب");
     } catch (e) {}
+  };
+
+  const loadAnnouncements = async () => {
+    setAnnLoading(true);
+    try {
+      const raw = await dbGet(ANN_KEY);
+      const list = raw && typeof raw === "object"
+        ? Object.entries(raw).map(([id, node]) => ({ id, ...node })).sort((a, b) => (b.at || 0) - (a.at || 0))
+        : [];
+      setAnnouncements(list);
+    } catch (e) {
+      setAnnouncements([]);
+    }
+    setAnnLoading(false);
+  };
+
+  const addAnnouncement = async () => {
+    const text = newAnnText.trim();
+    if (!text) return;
+    setAnnSaving(true);
+    try {
+      const id = uid();
+      const item = { text, at: Date.now() };
+      await dbSet(`${ANN_KEY}/${id}`, item);
+      setAnnouncements((prev) => [{ id, ...item }, ...prev]);
+      setNewAnnText("");
+      toast.success("اتنشر الإعلان للطلاب");
+    } catch (e) {
+      toast.error("الإعلان متبعتش — لو القواعد لسه متحدّثتش في Firebase، حدّثها الأول");
+    }
+    setAnnSaving(false);
+  };
+
+  const deleteAnnouncement = async (id) => {
+    try {
+      await dbDelete(`${ANN_KEY}/${id}`);
+      setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+      toast.success("اتمسح الإعلان");
+    } catch (e) {
+      toast.error("متسمحش، جرب تاني");
+    }
+  };
+
+  const exportStudentsCsv = () => {
+    const rows = [["الاسم", "الموبايل", "الصف", "محاضرات مخلّصة"]];
+    students.forEach((st) => {
+      const done = st.progress && typeof st.progress === "object" ? Object.values(st.progress).filter(Boolean).length : 0;
+      rows.push([st.name || "", st.phone || "", st.grade || "", String(done)]);
+    });
+    const csv = "\ufeff" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "students.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const createStudent = async () => {
@@ -344,6 +412,7 @@ export default function TeacherApp() {
       setNewStudentName("");
       setNewStudentPhone("");
       setNewStudentPassword("");
+      toast.success("اتضاف الطالب");
       await loadStudents();
     } catch (e) {
       const code = e.code || "";
@@ -481,6 +550,7 @@ export default function TeacherApp() {
     homework: "المهام والتصحيح",
     payments: "طلبات الدفع",
     quizzes: "الإحصائيات",
+    announce: "الإعلانات",
   };
   const MENU_ITEMS = [
     { key: "subjects", label: "المواد", icon: BookOpen, badge: 0 },
@@ -488,6 +558,7 @@ export default function TeacherApp() {
     { key: "homework", label: "المهام والتصحيح", icon: FileCheck, badge: pendingSubmissions },
     { key: "payments", label: "طلبات الدفع", icon: Wallet, badge: pendingPayments },
     { key: "quizzes", label: "الإحصائيات", icon: ClipboardCheck, badge: 0 },
+    { key: "announce", label: "الإعلانات", icon: Megaphone, badge: 0 },
   ];
 
   if (!ready) {
@@ -843,6 +914,11 @@ export default function TeacherApp() {
                 <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.ink }}>الطلاب المسجلين</span>
                   <span style={{ fontSize: 11, background: COLORS.tealSoft, color: COLORS.ink, padding: "2px 9px", borderRadius: 999, fontWeight: 700 }}>{students.length}</span>
+                  {students.length > 0 && (
+                    <button onClick={exportStudentsCsv} className="flex items-center gap-1" style={{ marginRight: "auto", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, cursor: "pointer", color: COLORS.ink }}>
+                      <Download size={13} /> تصدير CSV
+                    </button>
+                  )}
                 </div>
 
                 {students.length > 0 && (
@@ -895,6 +971,19 @@ export default function TeacherApp() {
 
             {activeTab === "quizzes" && (
               <div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 20 }}>
+                  {[
+                    { label: "إجمالي الطلاب", value: students.length, color: COLORS.red },
+                    { label: "إجمالي المحاضرات", value: subjects.reduce((n, s) => n + (s.lectures ? s.lectures.length : 0), 0), color: COLORS.teal },
+                    { label: "واجبات مستنية تصحيح", value: pendingSubmissions, color: COLORS.gold },
+                    { label: "طلبات دفع مستنية", value: pendingPayments, color: COLORS.gold },
+                  ].map((c) => (
+                    <div key={c.label} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ fontSize: 20, fontWeight: 900, color: c.color }}>{c.value}</div>
+                      <div style={{ fontSize: 11.5, color: COLORS.muted, marginTop: 2 }}>{c.label}</div>
+                    </div>
+                  ))}
+                </div>
                 <div className="flex items-center gap-2" style={{ marginBottom: 12 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.ink }}>الطلاب حسب الصف</span>
                 </div>
@@ -932,6 +1021,12 @@ export default function TeacherApp() {
                       </div>
                     ))}
                   </div>
+                )}
+
+                {(gradeBreakdown.length > 0 || lectureViewCounts.length > 0) && (
+                  <React.Suspense fallback={null}>
+                    <StatsCharts gradeBreakdown={gradeBreakdown} lectureViewCounts={lectureViewCounts} />
+                  </React.Suspense>
                 )}
 
                 <div className="flex items-center gap-2" style={{ marginBottom: 14 }}>
@@ -1047,6 +1142,46 @@ export default function TeacherApp() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "announce" && (
+              <div>
+                <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 16, marginBottom: 18 }}>
+                  <p style={{ fontSize: 13, fontWeight: 800, color: COLORS.ink, marginBottom: 10 }}>إعلان جديد للطلاب</p>
+                  <textarea value={newAnnText} onChange={(e) => setNewAnnText(e.target.value)} placeholder="مثال: محاضرة المراجعة نزلت، وبكرة فيه اختبار على الوحدة الأولى" rows={3} style={{ width: "100%", padding: "10px 12px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 13.5, marginBottom: 10, boxSizing: "border-box", background: COLORS.paper, resize: "vertical", fontFamily: "'Tajawal', sans-serif" }} />
+                  <button onClick={addAnnouncement} disabled={annSaving || !newAnnText.trim()} className="flex items-center justify-center gap-2 w-full" style={{ padding: "10px", borderRadius: 9, border: "none", background: COLORS.gold, color: "#1B1533", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+                    {annSaving ? <Loader2 size={15} className="animate-spin" /> : <><Megaphone size={15} /> نشر الإعلان</>}
+                  </button>
+                  <p style={{ fontSize: 11, color: COLORS.muted, marginTop: 8 }}>أحدث إعلان بيظهر للطالب فوق المحاضرات لمدة ٣٠ يوم.</p>
+                </div>
+
+                {annLoading && (
+                  <div className="flex items-center justify-center" style={{ padding: 30 }}>
+                    <Loader2 size={22} className="animate-spin" color={COLORS.red} />
+                  </div>
+                )}
+
+                {!annLoading && announcements.length === 0 && (
+                  <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 16, padding: "34px 20px", color: COLORS.muted }}>
+                    <Megaphone size={26} color={COLORS.gold} style={{ margin: "0 auto 10px" }} />
+                    <p style={{ fontSize: 14 }}>لسه مفيش إعلانات منشورة.</p>
+                  </div>
+                )}
+
+                <div className="flex flex-col" style={{ gap: 10 }}>
+                  {announcements.map((a) => (
+                    <div key={a.id} className="flex items-center justify-between" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "12px 14px", borderRight: `4px solid ${COLORS.gold}` }}>
+                      <div>
+                        <div style={{ fontSize: 13.5, color: COLORS.ink, lineHeight: 1.7 }}>{a.text}</div>
+                        <div style={{ fontSize: 11, color: COLORS.muted, marginTop: 3 }}>{a.at ? new Date(a.at).toLocaleDateString("ar-EG") : ""}</div>
+                      </div>
+                      <button onClick={() => deleteAnnouncement(a.id)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}>
+                        <Trash2 size={15} color={COLORS.muted} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

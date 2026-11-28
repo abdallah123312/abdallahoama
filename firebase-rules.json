@@ -33,6 +33,10 @@
         }
       }
     },
+    "alabtal_announcements": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid === 'w517eKCoEdQveAspAn8gMl81QJq2'"
+    },
     "alabtal_code_redemptions": {
       ".read": "auth != null && auth.uid === 'w517eKCoEdQveAspAn8gMl81QJq2'",
       "$lectureId": {

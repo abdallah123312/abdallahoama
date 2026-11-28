@@ -1,6 +1,23 @@
+const hits = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const windowMs = 10 * 60 * 1000;
+  const arr = (hits.get(ip) || []).filter((t) => now - t < windowMs);
+  if (arr.length >= 30) return true;
+  arr.push(now);
+  hits.set(ip, arr);
+  return false;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
+  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
+  if (rateLimited(ip)) {
+    res.status(429).json({ error: "طلبات كتير في وقت قصير، استنى شوية وجرب تاني." });
     return;
   }
 

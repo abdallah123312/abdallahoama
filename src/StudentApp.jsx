@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck } from "lucide-react";
+import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone } from "lucide-react";
+import { toast } from "sonner";
 import { dbGet, dbSet, normalizeSubjects, compressImage } from "./storage";
 import { GRADES } from "./grades";
 import { requestNotificationPermission } from "./onesignal";
@@ -18,6 +19,7 @@ const PAYMENTS_KEY = "alabtal_payment_requests";
 const STUDENTS_KEY = "alabtal_students";
 const QUIZ_RESULTS_KEY = "alabtal_quiz_results";
 const REDEMPTIONS_KEY = "alabtal_code_redemptions";
+const ANN_KEY = "alabtal_announcements";
 const TEACHER_NAME = "عبدالله أسامة";
 const PLATFORM_NAME = "الأبطال";
 const SUPPORT_PHONE = "01068350551";
@@ -78,6 +80,8 @@ export default function StudentApp() {
   const [paymentNote, setPaymentNote] = useState("");
   const [paymentSending, setPaymentSending] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState(null);
+  const [annDismissed, setAnnDismissed] = useState(false);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
@@ -170,7 +174,10 @@ export default function StudentApp() {
       setSubmissions((prev) => ({ ...prev, [lecture.id]: { ...(prev[lecture.id] || {}), answer } }));
       setSubmitNote("");
       setSubmitPanelOpen(null);
-    } catch (e) {}
+      toast.success("اتسلّم الواجب، المعلم هيصححه قريب");
+    } catch (e) {
+      toast.error("الواجب متبعتش، جرب تاني");
+    }
     setSubmitUploading(false);
   };
 
@@ -203,7 +210,10 @@ export default function StudentApp() {
       setMyPayments((prev) => [{ requestId, ...request, decision: null }, ...prev]);
       setPaymentNote("");
       setPaymentPanelOpen(null);
-    } catch (e) {}
+      toast.success("اتبعت الطلب للمعلم");
+    } catch (e) {
+      toast.error("الطلب متبعتش، جرب تاني");
+    }
     setPaymentSending(false);
   };
 
@@ -303,8 +313,19 @@ export default function StudentApp() {
     return list;
   };
 
+  const loadAnnouncement = async () => {
+    try {
+      const raw = await dbGet(ANN_KEY);
+      if (raw && typeof raw === "object") {
+        const list = Object.values(raw).filter(Boolean).sort((a, b) => (b.at || 0) - (a.at || 0));
+        if (list.length && Date.now() - (list[0].at || 0) < 30 * 24 * 3600 * 1000) setAnnouncement(list[0]);
+      }
+    } catch (e) {}
+  };
+
   useEffect(() => {
     if (student) {
+      loadAnnouncement();
       loadContent().then((list) => {
         const myGradeLectureIds = list
           .filter((s) => !s.grade || s.grade === student.grade)
@@ -345,6 +366,12 @@ export default function StudentApp() {
   const allLectures = gradeSubjectsEarly.flatMap((s) => s.lectures.map((l) => ({ ...l, subjectId: s.id })));
   const playingLecture = allLectures.find((l) => l.id === playing);
   const completedCount = allLectures.filter((l) => progress[l.id]).length;
+  const badges = [
+    { icon: Sparkles, label: "أول خطوة", earned: completedCount >= 1 },
+    { icon: Flame, label: "خلّص ٥ محاضرات", earned: completedCount >= 5 },
+    { icon: Target, label: "نص الطريق", earned: allLectures.length > 0 && completedCount >= Math.ceil(allLectures.length / 2) },
+    { icon: Trophy, label: "بطل المنصة", earned: allLectures.length > 0 && completedCount === allLectures.length },
+  ];
 
   const submitQuiz = async (lecture) => {
     const qs = lecture.quiz || [];
@@ -568,9 +595,28 @@ export default function StudentApp() {
             </div>
           </div>
         )}
+        {allLectures.length > 0 && (
+          <div className="flex items-center gap-2" style={{ maxWidth: 760, margin: "10px auto 0", position: "relative", flexWrap: "wrap" }}>
+            {badges.map((b) => {
+              const BIcon = b.icon;
+              return (
+                <span key={b.label} className="flex items-center gap-1" style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, background: b.earned ? COLORS.gold : "rgba(255,255,255,0.08)", color: b.earned ? "#1B1533" : "#8B95A3", border: `1px solid ${b.earned ? COLORS.gold : "rgba(255,255,255,0.15)"}` }}>
+                  <BIcon size={11} /> {b.label}
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px 60px" }}>
+        {announcement && !annDismissed && (
+          <div className="flex items-center gap-2" style={{ background: COLORS.goldSoft, border: `1px solid ${COLORS.gold}`, borderRadius: 12, padding: "11px 14px", marginBottom: 14 }}>
+            <Megaphone size={16} color={COLORS.gold} style={{ flexShrink: 0 }} />
+            <p style={{ fontSize: 13, color: COLORS.ink, flex: 1, lineHeight: 1.7 }}>{announcement.text}</p>
+            <button onClick={() => setAnnDismissed(true)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0 }} aria-label="قفل الإعلان"><X size={14} color={COLORS.muted} /></button>
+          </div>
+        )}
         <div className="flex items-center justify-end" style={{ marginBottom: 12 }}>
           <button onClick={loadContent} style={{ fontSize: 11.5, color: COLORS.muted, background: "none", border: "none", cursor: "pointer" }}>تحديث</button>
         </div>
@@ -599,6 +645,7 @@ export default function StudentApp() {
         <div className="flex flex-col" style={{ gap: 14 }}>
           {filteredSubjects.map((s) => {
             const isOpen = openSubject === s.id || !!query.trim();
+            const doneInSubject = s.lectures.filter((l) => progress[l.id]).length;
             return (
               <div key={s.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, overflow: "hidden", borderRight: `4px solid ${COLORS.red}` }}>
                 <button onClick={() => setOpenSubject(isOpen && !query.trim() ? null : s.id)} className="flex items-center justify-between w-full" style={{ padding: "16px 18px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
@@ -608,7 +655,7 @@ export default function StudentApp() {
                     </div>
                     <div>
                       <div style={{ fontWeight: 800, color: COLORS.ink, fontSize: 16 }}>{s.name}</div>
-                      <div className="flex items-center gap-1" style={{ fontSize: 12, color: COLORS.muted }}><Video size={12} /> {s.lectures.length} محاضرة</div>
+                      <div className="flex items-center gap-1" style={{ fontSize: 12, color: COLORS.muted }}><Video size={12} /> {s.lectures.length} محاضرة{doneInSubject > 0 ? ` · خلّصت ${doneInSubject}` : ""}</div>
                     </div>
                   </div>
                   <ChevronDown size={18} color={COLORS.muted} style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s" }} />
