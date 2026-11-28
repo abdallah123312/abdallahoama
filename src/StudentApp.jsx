@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone } from "lucide-react";
+import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone, Home } from "lucide-react";
 import { toast } from "sonner";
 import { dbGet, dbSet, normalizeSubjects, compressImage, setTeacherScope, teacherScope, contentKey, studentsKey, submissionsKey, paymentsKey, quizResultsKey, redemptionsKey, announcementsKey, TEACHERS_KEY, STUDENT_INDEX_KEY, FOUNDER_UID } from "./storage";
 import { auth } from "./firebase";
@@ -8,10 +8,10 @@ import { requestNotificationPermission } from "./onesignal";
 import { registerStudent, loginStudent, logout as authLogout, onAuthChange, changePassword } from "./auth";
 
 const COLORS = {
-  ink: "#F4EFE6", inkDeep: "#FFFFFF", paper: "#131316", card: "#1C1C21",
-  line: "#34343C", red: "#D9A404", redDark: "#A87F02", redSoft: "#2A2118",
-  gold: "#E8B93C", goldSoft: "#2E2410", teal: "#3BA273", tealSoft: "#12291E",
-  muted: "#B0A894", surface: "#1E1E22",
+  ink: "#14342A", inkDeep: "#0C241B", paper: "#F1FAF5", card: "#FFFFFF",
+  line: "#D8EFE2", red: "#0FB27A", redDark: "#0A8F62", redSoft: "#DFF7EC",
+  gold: "#FFB020", goldSoft: "#FFF3D6", teal: "#2D9CDB", tealSoft: "#E1F2FB",
+  muted: "#5F7A6E", surface: "#14342A",
 };
 
 const TEACHER_NAME = "عبدالله أسامة";
@@ -19,8 +19,8 @@ const PLATFORM_NAME = "أكاديمية النخبة";
 
 function LogoMark({ size = 50 }) {
   return (
-    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #2A2A30, #1B1B1F)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid #C9A227", flexShrink: 0 }}>
-      <Trophy size={Math.round(size * 0.52)} color="#E8B93C" />
+    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #0FB27A, #4ADE80)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid #FFB020", flexShrink: 0 }}>
+      <Trophy size={Math.round(size * 0.52)} color="#FFFFFF" />
     </div>
   );
 }
@@ -102,6 +102,7 @@ export default function StudentApp() {
   const [teachers, setTeachers] = useState({});
   const [regTeacher, setRegTeacher] = useState("");
   const [myTeacher, setMyTeacher] = useState(null);
+  const [tab, setTab] = useState("home");
 
   // دليل المدرسين (بيانات عامة) + اختيار مدرس من رابط الدعوة ?t=
   useEffect(() => {
@@ -483,6 +484,10 @@ export default function StudentApp() {
     { icon: Target, label: "نص الطريق", earned: allLectures.length > 0 && completedCount >= Math.ceil(allLectures.length / 2) },
     { icon: Trophy, label: "بطل المنصة", earned: allLectures.length > 0 && completedCount === allLectures.length },
   ];
+  const nextLecture = allLectures.find((l) => !progress[l.id] && unlocked[l.id]) || allLectures.find((l) => !progress[l.id]) || null;
+  const nextSubjectName = nextLecture ? (gradeSubjectsEarly.find((s) => s.id === nextLecture.subjectId)?.name || "") : "";
+  const nextIsOpen = nextLecture ? !!(unlocked[nextLecture.id] || progress[nextLecture.id]) : false;
+  const openCount = allLectures.filter((l) => unlocked[l.id] || progress[l.id]).length;
 
   const submitQuiz = async (lecture) => {
     const qs = lecture.quiz || [];
@@ -538,16 +543,16 @@ export default function StudentApp() {
   if (!entered) {
     return (
       <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif", display: "flex", flexDirection: "column" }}>
-        <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
+        <div style={{ background: `linear-gradient(135deg, #0FB27A, #4ADE80)`, padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
           <div style={{ position: "absolute", inset: 0, opacity: 0.05, backgroundImage: `repeating-linear-gradient(45deg, #fff 0 2px, transparent 2px 40px)` }} />
           <div style={{ position: "relative", marginBottom: 20 }}><LogoMark size={110} /></div>
           <h1 style={{ fontWeight: 900, fontSize: 30, color: "#fff", marginBottom: 8, position: "relative" }}>{PLATFORM_NAME}</h1>
-          <p style={{ fontSize: 13, color: "#98917E", maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
+          <p style={{ fontSize: 13, color: "rgba(255,255,255,0.85)", maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
             محاضرات أفضل المدرسين في مكان واحد — اختر معلمك وابدأ التفوق.
           </p>
           <button
             onClick={() => setEntered(true)}
-            style={{ position: "relative", padding: "14px 40px", borderRadius: 12, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 15.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 20px rgba(201,162,39,0.30)" }}
+            style={{ position: "relative", padding: "14px 40px", borderRadius: 12, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#FFFFFF", fontSize: 15.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 20px rgba(201,162,39,0.30)" }}
           >
             ابدأ الآن
           </button>
@@ -573,12 +578,12 @@ export default function StudentApp() {
           input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 1; }
           select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
         `}</style>
-        <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
+        <div style={{ background: `linear-gradient(135deg, #0FB27A, #4ADE80)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
           <div className="flex items-center gap-3" style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
             <LogoMark size={50} />
             <div>
               <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>{PLATFORM_NAME}</h1>
-              <p style={{ fontSize: 12.5, color: "#B0A894" }}>كل مدرسينك في مكان واحد</p>
+              <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.88)" }}>كل مدرسينك في مكان واحد</p>
             </div>
           </div>
         </div>
@@ -652,7 +657,7 @@ export default function StudentApp() {
                 onClick={handleAuthSubmit}
                 disabled={authLoading}
                 className="flex items-center justify-center gap-2"
-                style={{ width: "100%", marginTop: 8, padding: "12px 14px", borderRadius: 10, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 14.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}
+                style={{ width: "100%", marginTop: 8, padding: "12px 14px", borderRadius: 10, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#FFFFFF", fontSize: 14.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}
               >
                 {authLoading ? <Loader2 size={17} className="animate-spin" /> : authMode === "register" ? "إنشاء الحساب" : "دخول"}
               </button>
@@ -668,8 +673,21 @@ export default function StudentApp() {
 
   if (!ready) {
     return (
-      <div className="flex items-center justify-center" style={{ minHeight: "100vh", background: COLORS.paper }}>
-        <Loader2 className="animate-spin" size={26} color={COLORS.red} />
+      <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
+        <div style={{ background: "linear-gradient(135deg, #0FB27A, #4ADE80)", padding: "26px 16px 30px" }}>
+          <div style={{ maxWidth: 760, margin: "0 auto" }} className="flex items-center gap-3">
+            <div className="animate-pulse" style={{ width: 50, height: 50, borderRadius: 14, background: "rgba(255,255,255,0.10)" }} />
+            <div>
+              <div className="animate-pulse" style={{ width: 130, height: 16, borderRadius: 6, background: "rgba(255,255,255,0.10)", marginBottom: 8 }} />
+              <div className="animate-pulse" style={{ width: 90, height: 11, borderRadius: 6, background: "rgba(255,255,255,0.07)" }} />
+            </div>
+          </div>
+        </div>
+        <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px" }} className="flex flex-col gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="animate-pulse" style={{ height: 86, borderRadius: 16, background: COLORS.card, border: `1px solid ${COLORS.line}` }} />
+          ))}
+        </div>
       </div>
     );
   }
@@ -678,18 +696,20 @@ export default function StudentApp() {
     <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
       <style>{`
         @keyframes portalOpen { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+        @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .tab-enter { animation: tabIn 0.28s ease both; }
         .portal-open { animation: portalOpen 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @media (prefers-reduced-motion: reduce) { .portal-open { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .portal-open { animation: none; } .tab-enter { animation: none; } }
         input, select, textarea { color: ${COLORS.ink}; }
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 1; }
         select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
       `}</style>
-      <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
+      <div style={{ background: `linear-gradient(135deg, #0FB27A, #4ADE80)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
         <div className="flex items-center gap-3" style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
           <LogoMark size={50} />
           <div>
             <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>{PLATFORM_NAME}</h1>
-            <p style={{ fontSize: 12.5, color: "#B0A894" }}>مع {myTeacher?.name || "معلمك"}</p>
+            <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.88)" }}>مع {myTeacher?.name || "معلمك"}</p>
           </div>
           <button onClick={openProfile} className="flex items-center justify-center" style={{ marginRight: "auto", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, width: 36, height: 36, color: "#fff", cursor: "pointer" }} aria-label="الملف الشخصي">
             <Settings size={15} />
@@ -697,37 +717,10 @@ export default function StudentApp() {
           <button onClick={() => requestNotificationPermission(student.grade)} className="flex items-center justify-center" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, width: 36, height: 36, color: "#fff", cursor: "pointer" }} aria-label="فعّل الإشعارات">
             <Bell size={15} />
           </button>
-          <button onClick={handleLogout} className="flex items-center gap-1" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, padding: "8px 12px", fontSize: 12, color: "#fff", cursor: "pointer" }}>
-            <LogOut size={13} /> خروج
-          </button>
         </div>
-        <p style={{ fontSize: 11.5, color: "#98917E", maxWidth: 760, margin: "8px auto 0", position: "relative" }}>أهلاً {student.name} 👋 {student.grade ? `· ${student.grade}` : ""}</p>
-        {allLectures.length > 0 && (
-          <div style={{ maxWidth: 760, margin: "10px auto 0", position: "relative" }}>
-            <div className="flex items-center justify-between" style={{ marginBottom: 5 }}>
-              <span style={{ fontSize: 11, color: "#B0A894" }}>تقدمك</span>
-              <span style={{ fontSize: 11, color: "#B0A894" }}>{completedCount} من {allLectures.length}</span>
-            </div>
-            <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${allLectures.length ? (completedCount / allLectures.length) * 100 : 0}%`, background: COLORS.gold, borderRadius: 999, transition: "width 0.3s" }} />
-            </div>
-          </div>
-        )}
-        {allLectures.length > 0 && (
-          <div className="flex items-center gap-2" style={{ maxWidth: 760, margin: "10px auto 0", position: "relative", flexWrap: "wrap" }}>
-            {badges.map((b) => {
-              const BIcon = b.icon;
-              return (
-                <span key={b.label} className="flex items-center gap-1" style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, background: b.earned ? COLORS.gold : "rgba(255,255,255,0.08)", color: b.earned ? "#131316" : "#98917E", border: `1px solid ${b.earned ? COLORS.gold : "rgba(255,255,255,0.15)"}` }}>
-                  <BIcon size={11} /> {b.label}
-                </span>
-              );
-            })}
-          </div>
-        )}
       </div>
 
-      <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px 60px" }}>
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px 110px" }}>
         {announcement && !annDismissed && (
           <div className="flex items-center gap-2" style={{ background: COLORS.goldSoft, border: `1px solid ${COLORS.gold}`, borderRadius: 12, padding: "11px 14px", marginBottom: 14 }}>
             <Megaphone size={16} color={COLORS.gold} style={{ flexShrink: 0 }} />
@@ -735,6 +728,97 @@ export default function StudentApp() {
             <button onClick={() => setAnnDismissed(true)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0 }} aria-label="قفل الإعلان"><X size={14} color={COLORS.muted} /></button>
           </div>
         )}
+        {tab === "home" && (
+          <div className="tab-enter">
+            <p style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, marginBottom: 4 }}>أهلاً {student.name} 👋</p>
+            <p style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 16 }}>{student.grade} · مع {myTeacher?.name || "معلمك"}</p>
+
+            {allLectures.length > 0 && (
+              <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 16, marginBottom: 14 }}>
+                <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: COLORS.ink }}>تقدّمك العام</span>
+                  <span style={{ fontSize: 12.5, color: COLORS.gold, fontWeight: 800 }}>{Math.round((completedCount / allLectures.length) * 100)}٪</span>
+                </div>
+                <div style={{ height: 8, borderRadius: 999, background: COLORS.paper, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${(completedCount / allLectures.length) * 100}%`, background: `linear-gradient(90deg, ${COLORS.redDark}, ${COLORS.gold})`, borderRadius: 999, transition: "width 0.4s" }} />
+                </div>
+                <div className="flex items-center gap-2" style={{ marginTop: 12, flexWrap: "wrap" }}>
+                  <span className="flex items-center gap-1" style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: COLORS.tealSoft, color: COLORS.teal }}><CheckCircle2 size={11} /> خلّصت {completedCount} من {allLectures.length}</span>
+                  <span className="flex items-center gap-1" style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: COLORS.redSoft, color: COLORS.gold }}><Unlock size={11} /> مفتوح لك {openCount} محاضرة</span>
+                  <span className="flex items-center gap-1" style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: COLORS.goldSoft, color: COLORS.gold }}><Trophy size={11} /> {badges.filter((b) => b.earned).length} من {badges.length} شارات</span>
+                </div>
+              </div>
+            )}
+
+            {nextLecture && (
+              <div style={{ background: COLORS.goldSoft, border: `1px solid ${COLORS.gold}`, borderRadius: 16, padding: 16, marginBottom: 14 }}>
+                <div className="flex items-center gap-1" style={{ fontSize: 11.5, color: COLORS.gold, fontWeight: 800, marginBottom: 6 }}><Play size={12} /> أكمل من حيث وقفت</div>
+                <p style={{ fontSize: 15.5, fontWeight: 800, color: COLORS.ink, marginBottom: 2 }}>{nextLecture.title}</p>
+                <p style={{ fontSize: 12, color: COLORS.muted, marginBottom: 12 }}>{nextSubjectName}</p>
+                {nextIsOpen ? (
+                  <button onClick={() => playLecture(nextLecture)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 10, padding: "10px 18px", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
+                    <Play size={13} fill="#fff" /> شغّل المحاضرة
+                  </button>
+                ) : (
+                  <button onClick={() => { setTab("lectures"); setOpenSubject(nextLecture.subjectId); }} style={{ border: `1px solid ${COLORS.gold}`, borderRadius: 10, padding: "10px 18px", color: COLORS.gold, fontSize: 13, fontWeight: 800, cursor: "pointer", background: "transparent" }}>
+                    افتحها من محاضراتي
+                  </button>
+                )}
+              </div>
+            )}
+
+            {allLectures.length > 0 && (
+              <div className="flex items-center gap-2" style={{ flexWrap: "wrap", marginBottom: 4 }}>
+                {badges.map((b) => {
+                  const BIcon = b.icon;
+                  return (
+                    <span key={b.label} className="flex items-center gap-1" style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, background: b.earned ? COLORS.gold : COLORS.card, color: b.earned ? "#131316" : COLORS.muted, border: `1px solid ${b.earned ? COLORS.gold : COLORS.line}` }}>
+                      <BIcon size={11} /> {b.label}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between" style={{ margin: "18px 0 10px" }}>
+              <span style={{ fontSize: 14.5, fontWeight: 800, color: COLORS.ink }}>موادي</span>
+              <button onClick={() => setTab("lectures")} style={{ fontSize: 12, color: COLORS.gold, background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>كل المحاضرات</button>
+            </div>
+            {gradeSubjectsEarly.length === 0 ? (
+              <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 16, padding: "30px 20px", color: COLORS.muted }}>
+                <Sparkles size={26} color={COLORS.gold} style={{ margin: "0 auto 10px" }} />
+                <p style={{ fontSize: 13.5 }}>لسه مفيش مواد مضافة — هتظهر هنا أول ما معلمك يضيفها.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col" style={{ gap: 10 }}>
+                {gradeSubjectsEarly.map((s) => {
+                  const done = s.lectures.filter((l) => progress[l.id]).length;
+                  const pct = s.lectures.length ? Math.round((done / s.lectures.length) * 100) : 0;
+                  return (
+                    <button key={s.id} onClick={() => { setTab("lectures"); setOpenSubject(s.id); }} className="w-full" style={{ textAlign: "right", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "13px 15px", cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: 11, background: COLORS.redSoft, flexShrink: 0 }}>
+                          {s.icon ? <span style={{ fontSize: 19 }}>{s.icon}</span> : <BookOpen size={18} color={COLORS.red} />}
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 800, color: COLORS.ink, fontSize: 14.5 }}>{s.name}</div>
+                          <div style={{ fontSize: 11.5, color: COLORS.muted }}>{s.lectures.length} محاضرة{done > 0 ? ` · خلّصت ${done}` : ""}</div>
+                        </div>
+                        <span style={{ fontSize: 12.5, fontWeight: 800, color: pct === 100 ? COLORS.teal : COLORS.gold }}>{pct}٪</span>
+                      </div>
+                      <div style={{ height: 5, borderRadius: 999, background: COLORS.paper, overflow: "hidden", marginTop: 10 }}>
+                        <div style={{ height: "100%", width: `${pct}%`, background: pct === 100 ? COLORS.teal : COLORS.gold, borderRadius: 999, transition: "width 0.3s" }} />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "lectures" && (
+          <div className="tab-enter">
         <div className="flex items-center justify-end" style={{ marginBottom: 12 }}>
           <button onClick={loadContent} style={{ fontSize: 11.5, color: COLORS.muted, background: "none", border: "none", cursor: "pointer" }}>تحديث</button>
         </div>
@@ -774,6 +858,11 @@ export default function StudentApp() {
                     <div>
                       <div style={{ fontWeight: 800, color: COLORS.ink, fontSize: 16 }}>{s.name}</div>
                       <div className="flex items-center gap-1" style={{ fontSize: 12, color: COLORS.muted }}><Video size={12} /> {s.lectures.length} محاضرة{doneInSubject > 0 ? ` · خلّصت ${doneInSubject}` : ""}</div>
+                      {s.lectures.length > 0 && (
+                        <div style={{ height: 5, borderRadius: 999, background: COLORS.paper, overflow: "hidden", marginTop: 6, width: 150 }}>
+                          <div style={{ height: "100%", width: `${(doneInSubject / s.lectures.length) * 100}%`, background: COLORS.teal, borderRadius: 999, transition: "width 0.3s" }} />
+                        </div>
+                      )}
                     </div>
                   </div>
                   <ChevronDown size={18} color={COLORS.muted} style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s" }} />
@@ -799,7 +888,7 @@ export default function StudentApp() {
                                   <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>{l.title}</span>
                                 </div>
                                 {isUnlocked && (
-                                  <button onClick={() => playLecture(l)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#191407", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
+                                  <button onClick={() => playLecture(l)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#FFFFFF", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
                                     <Play size={13} fill="#fff" /> شغّل
                                   </button>
                                 )}
@@ -892,6 +981,128 @@ export default function StudentApp() {
             );
           })}
         </div>
+          </div>
+        )}
+
+        {tab === "results" && (
+          <div className="tab-enter">
+            <p style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, marginBottom: 16 }}>نتائجي</p>
+
+            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 16, marginBottom: 14 }}>
+              <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: COLORS.ink }}>تقدّمك العام</span>
+                <span style={{ fontSize: 12.5, color: COLORS.gold, fontWeight: 800 }}>{allLectures.length ? Math.round((completedCount / allLectures.length) * 100) : 0}٪</span>
+              </div>
+              <div style={{ height: 8, borderRadius: 999, background: COLORS.paper, overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${allLectures.length ? (completedCount / allLectures.length) * 100 : 0}%`, background: `linear-gradient(90deg, ${COLORS.redDark}, ${COLORS.gold})`, borderRadius: 999, transition: "width 0.4s" }} />
+              </div>
+              <p style={{ fontSize: 12, color: COLORS.muted, marginTop: 10 }}>خلّصت {completedCount} من {allLectures.length} محاضرة</p>
+            </div>
+
+            <p style={{ fontSize: 14, fontWeight: 800, color: COLORS.ink, margin: "18px 0 10px" }}>شاراتي</p>
+            <div className="grid grid-cols-2" style={{ gap: 10 }}>
+              {badges.map((b) => {
+                const BIcon = b.icon;
+                return (
+                  <div key={b.label} style={{ background: COLORS.card, border: `1px solid ${b.earned ? COLORS.gold : COLORS.line}`, borderRadius: 14, padding: "14px 12px", textAlign: "center" }}>
+                    <div className="flex items-center justify-center" style={{ width: 44, height: 44, borderRadius: "50%", background: b.earned ? COLORS.gold : COLORS.paper, margin: "0 auto 8px" }}>
+                      <BIcon size={20} color={b.earned ? "#131316" : COLORS.muted} />
+                    </div>
+                    <p style={{ fontSize: 12.5, fontWeight: 800, color: b.earned ? COLORS.ink : COLORS.muted }}>{b.label}</p>
+                    <p style={{ fontSize: 11, color: b.earned ? COLORS.teal : COLORS.muted, marginTop: 2 }}>{b.earned ? "حصلت عليها ✓" : "لسه مجبتهاش"}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <p style={{ fontSize: 14, fontWeight: 800, color: COLORS.ink, margin: "18px 0 10px" }}>تقدّم المواد</p>
+            {gradeSubjectsEarly.length === 0 ? (
+              <p style={{ fontSize: 13, color: COLORS.muted }}>لسه مفيش مواد مضافة.</p>
+            ) : (
+              <div className="flex flex-col" style={{ gap: 10 }}>
+                {gradeSubjectsEarly.map((s) => {
+                  const done = s.lectures.filter((l) => progress[l.id]).length;
+                  const pct = s.lectures.length ? Math.round((done / s.lectures.length) * 100) : 0;
+                  return (
+                    <div key={s.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "12px 15px" }}>
+                      <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>{s.name}</span>
+                        <span style={{ fontSize: 12, color: COLORS.muted }}>{done} من {s.lectures.length} · {pct}٪</span>
+                      </div>
+                      <div style={{ height: 6, borderRadius: 999, background: COLORS.paper, overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${pct}%`, background: pct === 100 ? COLORS.teal : COLORS.gold, borderRadius: 999 }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <p style={{ fontSize: 14, fontWeight: 800, color: COLORS.ink, margin: "18px 0 10px" }}>واجباتي</p>
+            {Object.entries(submissions).filter(([, sub]) => sub && (sub.answer || sub.grading)).length === 0 ? (
+              <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 14, padding: "24px 16px", color: COLORS.muted }}>
+                <p style={{ fontSize: 13 }}>لسه مسلّمتش واجبات — أول واجب تسلّمه هيظهر هنا.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col" style={{ gap: 8 }}>
+                {Object.entries(submissions).filter(([, sub]) => sub && (sub.answer || sub.grading)).map(([lecId, sub]) => {
+                  const lec = allLectures.find((l) => l.id === lecId);
+                  return (
+                    <div key={lecId} className="flex items-center justify-between" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "11px 14px" }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.ink }}>{lec ? lec.title : "محاضرة"}</span>
+                      {sub.grading ? (
+                        <span className="flex items-center gap-1" style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.teal }}><FileCheck size={13} /> اتصحح{sub.grading.score ? `: ${sub.grading.score}` : ""}</span>
+                      ) : (
+                        <span style={{ fontSize: 11.5, color: COLORS.muted }}>مستني التصحيح</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+
+        {tab === "account" && (
+          <div className="tab-enter">
+            <p style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, marginBottom: 16 }}>حسابي</p>
+
+            <div className="flex items-center gap-3" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, padding: 16, marginBottom: 14 }}>
+              <div className="flex items-center justify-center" style={{ width: 54, height: 54, borderRadius: "50%", background: COLORS.goldSoft, border: `2px solid ${COLORS.gold}`, fontSize: 22, fontWeight: 900, color: COLORS.gold, flexShrink: 0 }}>
+                {(student.name || "ط").trim().charAt(0)}
+              </div>
+              <div>
+                <p style={{ fontSize: 15.5, fontWeight: 800, color: COLORS.ink }}>{student.name}</p>
+                <p style={{ fontSize: 12, color: COLORS.muted }}>{student.grade} · {student.phone}</p>
+                <p style={{ fontSize: 12, color: COLORS.muted }}>مع {myTeacher?.name || "معلمك"}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, overflow: "hidden" }}>
+              <button onClick={openProfile} className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "right", fontFamily: "'Tajawal', sans-serif" }}>
+                <Settings size={17} color={COLORS.gold} /> <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.ink }}>تعديل الملف الشخصي</span>
+              </button>
+              <button onClick={() => requestNotificationPermission(student.grade)} className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "right", fontFamily: "'Tajawal', sans-serif" }}>
+                <Bell size={17} color={COLORS.gold} /> <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.ink }}>تفعيل الإشعارات</span>
+              </button>
+              <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", borderBottom: `1px solid ${COLORS.line}`, textDecoration: "none" }}>
+                <MessageCircle size={17} color={COLORS.teal} /> <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.ink }}>دعم واتساب</span>
+              </a>
+              <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", borderBottom: `1px solid ${COLORS.line}`, textDecoration: "none" }}>
+                <Facebook size={17} color="#93A7CC" /> <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.ink }}>صفحتنا على فيسبوك</span>
+              </a>
+              <button onClick={() => setPrivacyOpen(true)} className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "right", fontFamily: "'Tajawal', sans-serif" }}>
+                <FileCheck size={17} color={COLORS.gold} /> <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.ink }}>سياسة الخصوصية</span>
+              </button>
+              <button onClick={handleLogout} className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", background: "none", border: "none", cursor: "pointer", textAlign: "right", fontFamily: "'Tajawal', sans-serif" }}>
+                <LogOut size={17} color="#F26D6D" /> <span style={{ fontSize: 13.5, fontWeight: 700, color: "#F26D6D" }}>تسجيل الخروج</span>
+              </button>
+            </div>
+
+            <p className="text-center" style={{ fontSize: 11.5, color: COLORS.muted, marginTop: 18 }}>{PLATFORM_NAME} · كل مدرسينك في مكان واحد</p>
+          </div>
+        )}
       </div>
 
       {playingLecture && (
@@ -956,7 +1167,7 @@ export default function StudentApp() {
                     onClick={() => submitQuiz(lecture)}
                     disabled={Object.keys(quizAnswers).length < qs.length}
                     className="flex items-center justify-center gap-2 w-full"
-                    style={{ padding: "12px", borderRadius: 10, border: "none", background: Object.keys(quizAnswers).length < qs.length ? COLORS.line : `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+                    style={{ padding: "12px", borderRadius: 10, border: "none", background: Object.keys(quizAnswers).length < qs.length ? COLORS.line : `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#FFFFFF", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
                   >
                     تسليم الإجابات
                   </button>
@@ -996,7 +1207,7 @@ export default function StudentApp() {
               onClick={saveProfile}
               disabled={profileSaving}
               className="flex items-center justify-center gap-2 w-full"
-              style={{ padding: "11px", borderRadius: 9, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "11px", borderRadius: 9, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#FFFFFF", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
             >
               {profileSaving ? <Loader2 size={16} className="animate-spin" /> : "حفظ التعديلات"}
             </button>
@@ -1016,11 +1227,11 @@ export default function StudentApp() {
         </div>
       )}
 
-      <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center" style={{ position: "fixed", bottom: 20, left: 20, width: 52, height: 52, borderRadius: "50%", background: COLORS.teal, boxShadow: "0 6px 18px rgba(47,143,124,0.4)", zIndex: 40 }}>
+      <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center" style={{ position: "fixed", bottom: 92, left: 16, width: 48, height: 48, borderRadius: "50%", background: "#22B573", boxShadow: "0 6px 18px rgba(47,143,124,0.4)", zIndex: 40 }}>
         <MessageCircle size={24} color="#fff" />
       </a>
 
-      <button onClick={() => setChatOpen(true)} className="flex items-center justify-center" style={{ position: "fixed", bottom: 20, right: 20, width: 52, height: 52, borderRadius: "50%", border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, boxShadow: "0 6px 18px rgba(201,162,39,0.40)", zIndex: 40, cursor: "pointer" }} aria-label="اسأل المساعد الذكي">
+      <button onClick={() => setChatOpen(true)} className="flex items-center justify-center" style={{ position: "fixed", bottom: 92, right: 16, width: 48, height: 48, borderRadius: "50%", border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, boxShadow: "0 6px 18px rgba(201,162,39,0.40)", zIndex: 40, cursor: "pointer" }} aria-label="اسأل المساعد الذكي">
         <Bot size={24} color="#191407" />
       </button>
 
@@ -1076,14 +1287,27 @@ export default function StudentApp() {
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-4" style={{ padding: "16px", color: COLORS.muted, fontSize: 12 }}>
-        <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1" style={{ color: COLORS.muted, textDecoration: "none" }}>
-          <Facebook size={13} /> صفحتنا على فيسبوك
-        </a>
-        <button onClick={() => setPrivacyOpen(true)} style={{ background: "none", border: "none", color: COLORS.muted, fontSize: 12, cursor: "pointer", textDecoration: "underline" }}>
-          سياسة الخصوصية
-        </button>
+      <div style={{ position: "fixed", bottom: 0, right: 0, left: 0, background: "rgba(255,255,255,0.97)", borderTop: `1px solid ${COLORS.line}`, zIndex: 45, paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="flex" style={{ maxWidth: 760, margin: "0 auto" }}>
+          {[
+            { id: "home", label: "الرئيسية", icon: Home },
+            { id: "lectures", label: "محاضراتي", icon: BookOpen },
+            { id: "results", label: "نتائجي", icon: Trophy },
+            { id: "account", label: "حسابي", icon: User },
+          ].map((t) => {
+            const TIcon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center justify-center" style={{ flex: 1, padding: "9px 0 7px", background: "none", border: "none", cursor: "pointer", color: active ? COLORS.gold : COLORS.muted, fontFamily: "'Tajawal', sans-serif" }}>
+                <TIcon size={21} />
+                <span style={{ fontSize: 10.5, fontWeight: active ? 800 : 600, marginTop: 3 }}>{t.label}</span>
+                <span style={{ width: 5, height: 5, borderRadius: "50%", background: active ? COLORS.gold : "transparent", marginTop: 3 }} />
+              </button>
+            );
+          })}
+        </div>
       </div>
+
 
       {privacyOpen && (
         <div className="portal-open" style={{ position: "fixed", inset: 0, background: "rgba(20,18,58,0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 60 }} onClick={() => setPrivacyOpen(false)}>
