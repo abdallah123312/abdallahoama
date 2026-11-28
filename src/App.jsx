@@ -5,7 +5,8 @@ import StudentApp from "./StudentApp";
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
-  const isTeacherView = params.get("teacher") === "1";
+  const path = window.location.pathname.replace(/\/+$/, "");
+  const isTeacherView = params.get("teacher") === "1" || path === "/teacher" || path === "/teachers";
   return (
     <>
       {isTeacherView ? <TeacherApp /> : <StudentApp />}
