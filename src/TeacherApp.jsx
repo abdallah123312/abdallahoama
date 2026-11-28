@@ -790,8 +790,21 @@ export default function TeacherApp() {
 
   if (!ready) {
     return (
-      <div className="flex items-center justify-center" style={{ minHeight: "100vh", background: COLORS.paper }}>
-        <Loader2 className="animate-spin" size={26} color={COLORS.red} />
+      <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
+        <div style={{ background: "linear-gradient(135deg, #1E1E22, #101013)", padding: "24px 16px 28px" }}>
+          <div style={{ maxWidth: 760, margin: "0 auto" }} className="flex items-center gap-3">
+            <div className="animate-pulse" style={{ width: 46, height: 46, borderRadius: 13, background: "rgba(255,255,255,0.10)" }} />
+            <div>
+              <div className="animate-pulse" style={{ width: 150, height: 15, borderRadius: 6, background: "rgba(255,255,255,0.10)", marginBottom: 8 }} />
+              <div className="animate-pulse" style={{ width: 95, height: 11, borderRadius: 6, background: "rgba(255,255,255,0.07)" }} />
+            </div>
+          </div>
+        </div>
+        <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px" }} className="flex flex-col gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="animate-pulse" style={{ height: 80, borderRadius: 14, background: COLORS.card, border: `1px solid ${COLORS.line}` }} />
+          ))}
+        </div>
       </div>
     );
   }
@@ -799,6 +812,9 @@ export default function TeacherApp() {
   return (
     <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
       <style>{`
+        @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .tab-enter { animation: tabIn 0.28s ease both; }
+        @media (prefers-reduced-motion: reduce) { .tab-enter { animation: none; } }
         input, select, textarea { color: ${COLORS.ink}; }
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 1; }
         select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
@@ -939,8 +955,44 @@ export default function TeacherApp() {
               <span style={{ fontSize: 15, fontWeight: 800, color: COLORS.ink }}>{TAB_TITLES[activeTab]}</span>
             </div>
 
+            <div className="flex" style={{ gap: 8, overflowX: "auto", paddingBottom: 6, marginBottom: 14, scrollbarWidth: "none" }}>
+              {MENU_ITEMS.map((item) => {
+                const ItemIcon = item.icon;
+                const active = activeTab === item.key;
+                return (
+                  <button key={item.key} onClick={() => setActiveTab(item.key)} className="flex items-center gap-2" style={{ flexShrink: 0, padding: "9px 14px", borderRadius: 999, border: `1px solid ${active ? COLORS.gold : COLORS.line}`, background: active ? `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` : COLORS.card, color: active ? "#191407" : COLORS.ink, fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
+                    <ItemIcon size={15} />
+                    {item.label}
+                    {item.badge > 0 && (
+                      <span style={{ fontSize: 10, background: active ? "#131316" : COLORS.gold, color: active ? COLORS.gold : "#131316", borderRadius: 999, minWidth: 17, height: 17, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, padding: "0 4px" }}>{item.badge}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div key={activeTab} className="tab-enter">
             {activeTab === "subjects" && (
             <>
+            <div className="grid grid-cols-2" style={{ gap: 10, marginBottom: 16 }}>
+              {[
+                { label: "المواد", value: subjects.length, icon: BookOpen, tab: null },
+                { label: "المحاضرات", value: subjects.reduce((a, s) => a + (s.lectures ? s.lectures.length : 0), 0), icon: Video, tab: null },
+                { label: "واجبات مستنية تصحيح", value: pendingSubmissions, icon: FileCheck, tab: "homework" },
+                { label: "طلبات دفع مستنية", value: pendingPayments, icon: Wallet, tab: "payments" },
+              ].map((c) => {
+                const CIcon = c.icon;
+                return (
+                  <button key={c.label} onClick={() => c.tab && setActiveTab(c.tab)} style={{ textAlign: "right", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "13px 15px", cursor: c.tab ? "pointer" : "default", fontFamily: "'Tajawal', sans-serif" }}>
+                    <div className="flex items-center justify-between">
+                      <span style={{ fontSize: 22, fontWeight: 900, color: COLORS.gold }}>{c.value}</span>
+                      <CIcon size={17} color={COLORS.muted} />
+                    </div>
+                    <p style={{ fontSize: 11.5, color: COLORS.muted, marginTop: 3 }}>{c.label}</p>
+                  </button>
+                );
+              })}
+            </div>
             <div className="flex items-center justify-between" style={{ marginBottom: 16 }}>
               <div className="flex items-center gap-2">
                 <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.ink }}>المواد</span>
@@ -1543,6 +1595,7 @@ export default function TeacherApp() {
                 </div>
               </div>
             )}
+            </div>
           </div>
         </>
       )}
@@ -1562,7 +1615,7 @@ export default function TeacherApp() {
                     key={item.key}
                     onClick={() => { setActiveTab(item.key); setMenuOpen(false); }}
                     className="flex items-center justify-between"
-                    style={{ padding: "11px 12px", borderRadius: 10, border: "none", cursor: "pointer", background: activeTab === item.key ? COLORS.surface : "transparent", color: activeTab === item.key ? "#fff" : COLORS.ink, fontSize: 13.5, fontWeight: 700 }}
+                    style={{ padding: "11px 12px", borderRadius: 10, border: "none", cursor: "pointer", background: activeTab === item.key ? COLORS.goldSoft : "transparent", color: activeTab === item.key ? COLORS.gold : COLORS.ink, borderRight: activeTab === item.key ? `3px solid ${COLORS.gold}` : "3px solid transparent", fontSize: 13.5, fontWeight: 700 }}
                   >
                     <span className="flex items-center gap-2"><ItemIcon size={16} /> {item.label}</span>
                     {item.badge > 0 && (
