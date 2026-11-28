@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   Plus, Trash2, X, Loader2, BookOpen, ChevronDown,
   LogOut, Sparkles, Video, KeyRound, Check, Users, Phone, ClipboardCheck,
-  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck,
+  Image as ImageIcon, Upload, Pencil, Menu, Wallet, FileCheck, Search, MessageCircle,
 } from "lucide-react";
 import { dbGet, dbSet, dbDelete, normalizeSubjects, toArray, compressImage } from "./storage";
 import { GRADES } from "./grades";
@@ -73,6 +73,8 @@ export default function TeacherApp() {
 
   const [activeTab, setActiveTab] = useState("subjects");
   const [students, setStudents] = useState([]);
+  const [studentQuery, setStudentQuery] = useState("");
+  const [studentGradeFilter, setStudentGradeFilter] = useState("الكل");
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [quizResults, setQuizResults] = useState([]);
   const [quizResultsLoading, setQuizResultsLoading] = useState(false);
@@ -188,6 +190,13 @@ export default function TeacherApp() {
     }
   }, [isAdmin, activeTab]);
 
+  const filteredStudents = students.filter((st) => {
+    const q = studentQuery.trim();
+    const matchQ = !q || (st.name || "").includes(q) || (st.phone || "").includes(q);
+    const matchG = studentGradeFilter === "الكل" || st.grade === studentGradeFilter;
+    return matchQ && matchG;
+  });
+
   const gradeBreakdown = GRADES.map((g) => ({
     grade: g,
     count: students.filter((s) => s.grade === g).length,
@@ -195,19 +204,24 @@ export default function TeacherApp() {
 
   const lectureViewCounts = (() => {
     const counts = {};
+    const unlockCounts = {};
     students.forEach((s) => {
       const progress = s.progress && typeof s.progress === "object" ? s.progress : {};
       Object.keys(progress).forEach((lectureId) => {
         if (progress[lectureId]) counts[lectureId] = (counts[lectureId] || 0) + 1;
       });
+      const unlocked = s.unlocked && typeof s.unlocked === "object" ? s.unlocked : {};
+      Object.keys(unlocked).forEach((lectureId) => {
+        if (unlocked[lectureId]) unlockCounts[lectureId] = (unlockCounts[lectureId] || 0) + 1;
+      });
     });
     const rows = [];
     subjects.forEach((subj) => {
       (subj.lectures || []).forEach((l) => {
-        if (counts[l.id]) rows.push({ title: l.title, subject: subj.name, count: counts[l.id] });
+        if (counts[l.id] || unlockCounts[l.id]) rows.push({ title: l.title, subject: subj.name, count: counts[l.id] || 0, unlockCount: unlockCounts[l.id] || 0 });
       });
     });
-    return rows.sort((a, b) => b.count - a.count);
+    return rows.sort((a, b) => (b.count - a.count) || (b.unlockCount - a.unlockCount));
   })();
 
   const deleteStudent = async (studentUid) => {
@@ -816,6 +830,19 @@ export default function TeacherApp() {
                   <span style={{ fontSize: 11, background: COLORS.tealSoft, color: COLORS.ink, padding: "2px 9px", borderRadius: 999, fontWeight: 700 }}>{students.length}</span>
                 </div>
 
+                {students.length > 0 && (
+                  <div className="flex gap-2" style={{ marginBottom: 14 }}>
+                    <div style={{ position: "relative", flex: 1 }}>
+                      <Search size={15} color={COLORS.muted} style={{ position: "absolute", right: 11, top: 12 }} />
+                      <input value={studentQuery} onChange={(e) => setStudentQuery(e.target.value)} placeholder="دوّر بالاسم أو رقم الموبايل..." style={{ width: "100%", padding: "10px 34px 10px 12px", borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 13.5, boxSizing: "border-box", background: COLORS.card }} />
+                    </div>
+                    <select value={studentGradeFilter} onChange={(e) => setStudentGradeFilter(e.target.value)} style={{ padding: "10px 10px", borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 13, background: COLORS.card, fontFamily: "'Tajawal', sans-serif", maxWidth: 140 }}>
+                      <option value="الكل">كل الصفوف</option>
+                      {GRADES.map((g) => (<option key={g} value={g}>{g}</option>))}
+                    </select>
+                  </div>
+                )}
+
                 {studentsLoading && (
                   <div className="flex items-center justify-center" style={{ padding: 30 }}>
                     <Loader2 size={22} className="animate-spin" color={COLORS.red} />
@@ -829,8 +856,12 @@ export default function TeacherApp() {
                   </div>
                 )}
 
+                {!studentsLoading && students.length > 0 && filteredStudents.length === 0 && (
+                  <p style={{ fontSize: 13, color: COLORS.muted, marginBottom: 12 }}>مفيش طالب مطابق لبحثك.</p>
+                )}
+
                 <div className="flex flex-col" style={{ gap: 10 }}>
-                  {students.map((st) => (
+                  {filteredStudents.map((st) => (
                     <div key={st.uid} className="flex items-center justify-between" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "12px 14px", borderRight: `4px solid ${COLORS.teal}` }}>
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>{st.name}</div>
@@ -882,7 +913,7 @@ export default function TeacherApp() {
                           <div style={{ fontSize: 13.5, color: COLORS.ink, fontWeight: 700 }}>{row.title}</div>
                           <div style={{ fontSize: 11, color: COLORS.muted }}>{row.subject}</div>
                         </div>
-                        <span style={{ fontSize: 13, fontWeight: 800, color: COLORS.teal }}>{row.count} طالب</span>
+                        <span style={{ fontSize: 12.5, fontWeight: 800, color: COLORS.teal }}>{row.count} خلّص · {row.unlockCount} فتح</span>
                       </div>
                     ))}
                   </div>
@@ -1050,6 +1081,20 @@ export default function TeacherApp() {
                           </button>
                         </div>
                       )}
+                      {row.studentPhone && (() => {
+                        const subj = subjects.find((x) => x.name === row.subjectName);
+                        const codesText = subj ? subj.lectures.map((l) => `• ${l.title}: ${l.code}`).join("\n") : "";
+                        const approved = row.decision?.status === "approved";
+                        const msg = approved
+                          ? `أهلاً ${row.studentName}، تمت الموافقة على طلب فتح مادة ${row.subjectName} في منصة الأبطال ✅\nأكواد المحاضرات:\n${codesText}\nافتح المنصة واكتب الكود قدام كل محاضرة.`
+                          : `أهلاً ${row.studentName}، بخصوص طلبك لفتح مادة ${row.subjectName} في منصة الأبطال:`;
+                        const href = `https://wa.me/20${(row.studentPhone || "").replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(msg)}`;
+                        return (
+                          <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1 w-full" style={{ marginTop: 8, padding: "8px", borderRadius: 8, background: COLORS.tealSoft, color: COLORS.teal, fontSize: 12.5, fontWeight: 700, textDecoration: "none" }}>
+                            <MessageCircle size={14} /> {approved ? "ابعت الأكواد واتساب" : "مراسلة الطالب واتساب"}
+                          </a>
+                        );
+                      })()}
                     </div>
                   ))}
                 </div>

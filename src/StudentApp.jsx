@@ -17,6 +17,7 @@ const SUBMISSIONS_KEY = "alabtal_submissions";
 const PAYMENTS_KEY = "alabtal_payment_requests";
 const STUDENTS_KEY = "alabtal_students";
 const QUIZ_RESULTS_KEY = "alabtal_quiz_results";
+const REDEMPTIONS_KEY = "alabtal_code_redemptions";
 const TEACHER_NAME = "عبدالله أسامة";
 const PLATFORM_NAME = "الأبطال";
 const SUPPORT_PHONE = "01068350551";
@@ -103,6 +104,7 @@ export default function StudentApp() {
           setStudent(session);
           setEntered(true);
           loadProgress(user.uid);
+          loadUnlocked(user.uid);
         }
       } catch (e) {}
     });
@@ -116,6 +118,15 @@ export default function StudentApp() {
     } catch (e) {
       setProgress({});
     }
+  };
+
+  const loadUnlocked = async (uid) => {
+    try {
+      const u = await dbGet(`${STUDENTS_KEY}/${uid}/unlocked`);
+      if (u && typeof u === "object") {
+        setUnlocked((prev) => ({ ...prev, ...u }));
+      }
+    } catch (e) {}
   };
 
   const markComplete = async (lectureId) => {
@@ -234,6 +245,7 @@ export default function StudentApp() {
     setStudent(null);
     setEntered(false);
     setProgress({});
+    setUnlocked({});
   };
 
   const openProfile = () => {
@@ -297,16 +309,30 @@ export default function StudentApp() {
         loadMySubmissions(student.uid, myGradeLectureIds);
       });
       loadProgress(student.uid);
+      loadUnlocked(student.uid);
       loadMyPayments(student.uid);
     }
   }, [student]);
 
-  const tryUnlock = (lecture) => {
+  const tryUnlock = async (lecture) => {
     const input = (codeInputs[lecture.id] || "").trim();
     if (input === lecture.code) {
       setUnlocked((prev) => ({ ...prev, [lecture.id]: true }));
       setCodeErrors((prev) => ({ ...prev, [lecture.id]: "" }));
       setPlaying(lecture.id);
+      if (student) {
+        try {
+          await dbSet(`${STUDENTS_KEY}/${student.uid}/unlocked/${lecture.id}`, true);
+        } catch (e) {}
+        try {
+          await dbSet(`${REDEMPTIONS_KEY}/${lecture.id}/${student.uid}`, {
+            name: student.name,
+            phone: student.phone,
+            code: lecture.code,
+            at: Date.now(),
+          });
+        } catch (e) {}
+      }
     } else {
       setCodeErrors((prev) => ({ ...prev, [lecture.id]: "الكود مش صح" }));
     }
@@ -580,7 +606,7 @@ export default function StudentApp() {
                     ) : (
                       <div className="flex flex-col" style={{ gap: 9 }}>
                         {s.lectures.map((l) => {
-                          const isUnlocked = unlocked[l.id];
+                          const isUnlocked = unlocked[l.id] || !!progress[l.id];
                           const isDone = !!progress[l.id];
                           const hasQuiz = (l.quiz || []).length > 0;
                           return (
@@ -600,7 +626,7 @@ export default function StudentApp() {
                               </div>
                               {isUnlocked && (
                                 <div className="flex items-center gap-2" style={{ marginTop: 10 }}>
-                                  <button onClick={() => markComplete(l.id)} className="flex items-center gap-1" style={{ background: isDone ? COLORS.tealSoft : "#fff", border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
+                                  <button onClick={() => markComplete(l.id)} className="flex items-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
                                     {isDone ? <CheckCircle2 size={13} /> : <Circle size={13} />} {isDone ? "خلصتها" : "علّمها خلصت"}
                                   </button>
                                   {hasQuiz && (
@@ -738,7 +764,7 @@ export default function StudentApp() {
                             key={oi}
                             onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: oi }))}
                             className="flex items-center gap-2"
-                            style={{ textAlign: "right", padding: "9px 11px", borderRadius: 8, border: `1.5px solid ${quizAnswers[q.id] === oi ? COLORS.teal : COLORS.line}`, background: quizAnswers[q.id] === oi ? COLORS.tealSoft : "#fff", cursor: "pointer", fontSize: 13 }}
+                            style={{ textAlign: "right", padding: "9px 11px", borderRadius: 8, border: `1.5px solid ${quizAnswers[q.id] === oi ? COLORS.teal : COLORS.line}`, background: quizAnswers[q.id] === oi ? COLORS.tealSoft : COLORS.paper, color: COLORS.ink, cursor: "pointer", fontSize: 13 }}
                           >
                             {opt}
                           </button>
