@@ -9,7 +9,7 @@ export default function App() {
   return (
     <>
       {isTeacherView ? <TeacherApp /> : <StudentApp />}
-      <Toaster position="bottom-center" richColors toastOptions={{ style: { fontFamily: "'Tajawal', sans-serif" } }} />
+      <Toaster position="bottom-center" theme="dark" richColors toastOptions={{ style: { fontFamily: "'Tajawal', sans-serif" } }} />
     </>
   );
 }

@@ -8,10 +8,10 @@ import { requestNotificationPermission } from "./onesignal";
 import { registerStudent, loginStudent, logout as authLogout, onAuthChange, changePassword } from "./auth";
 
 const COLORS = {
-  ink: "#F1EEFB", inkDeep: "#FFFFFF", paper: "#1B1533", card: "#241D42",
-  line: "#3A3060", red: "#8B5CF6", redDark: "#7C3AED", redSoft: "#2E2456",
-  gold: "#FBBF24", goldSoft: "#3D3220", teal: "#2DD4BF", tealSoft: "#123B36",
-  muted: "#A79FC4", surface: "#1E1B4B",
+  ink: "#F4EFE6", inkDeep: "#FFFFFF", paper: "#131316", card: "#1C1C21",
+  line: "#34343C", red: "#D9A404", redDark: "#A87F02", redSoft: "#2A2118",
+  gold: "#E8B93C", goldSoft: "#2E2410", teal: "#3BA273", tealSoft: "#12291E",
+  muted: "#B0A894", surface: "#1E1E22",
 };
 
 const TEACHER_NAME = "عبدالله أسامة";
@@ -19,8 +19,8 @@ const PLATFORM_NAME = "أكاديمية النخبة";
 
 function LogoMark({ size = 50 }) {
   return (
-    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #8B5CF6, #6D28D9)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid rgba(255,255,255,0.25)", flexShrink: 0 }}>
-      <Trophy size={Math.round(size * 0.52)} color="#FBBF24" />
+    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #2A2A30, #1B1B1F)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid #C9A227", flexShrink: 0 }}>
+      <Trophy size={Math.round(size * 0.52)} color="#E8B93C" />
     </div>
   );
 }
@@ -491,7 +491,7 @@ export default function StudentApp() {
     setQuizResult({ score, total: qs.length });
     if (qs.length > 0 && score === qs.length) {
       import("canvas-confetti")
-        .then((m) => m.default({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#8B5CF6", "#FBBF24", "#2DD4BF"], disableForReducedMotion: true }))
+        .then((m) => m.default({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#D9A404", "#E8B93C", "#3BA273"], disableForReducedMotion: true }))
         .catch(() => {});
     }
     if (student) {
@@ -536,16 +536,16 @@ export default function StudentApp() {
   if (!entered) {
     return (
       <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif", display: "flex", flexDirection: "column" }}>
-        <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
+        <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
           <div style={{ position: "absolute", inset: 0, opacity: 0.05, backgroundImage: `repeating-linear-gradient(45deg, #fff 0 2px, transparent 2px 40px)` }} />
           <div style={{ position: "relative", marginBottom: 20 }}><LogoMark size={110} /></div>
           <h1 style={{ fontWeight: 900, fontSize: 30, color: "#fff", marginBottom: 8, position: "relative" }}>{PLATFORM_NAME}</h1>
-          <p style={{ fontSize: 13, color: "#8B95A3", maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
+          <p style={{ fontSize: 13, color: "#98917E", maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
             محاضرات أفضل المدرسين في مكان واحد — اختر معلمك وابدأ التفوق.
           </p>
           <button
             onClick={() => setEntered(true)}
-            style={{ position: "relative", padding: "14px 40px", borderRadius: 12, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 15.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 20px rgba(216,67,46,0.3)" }}
+            style={{ position: "relative", padding: "14px 40px", borderRadius: 12, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 15.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 20px rgba(201,162,39,0.30)" }}
           >
             ابدأ الآن
           </button>
@@ -556,7 +556,7 @@ export default function StudentApp() {
             <MessageCircle size={15} color={COLORS.teal} /> دعم واتساب
           </a>
           <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" style={{ textDecoration: "none", background: COLORS.redSoft, color: COLORS.ink, padding: "9px 14px", borderRadius: 10, fontSize: 12.5, fontWeight: 700 }}>
-            <Facebook size={15} color="#7B9EF0" /> صفحتنا
+            <Facebook size={15} color="#93A7CC" /> صفحتنا
           </a>
         </div>
       </div>
@@ -571,12 +571,12 @@ export default function StudentApp() {
           input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 1; }
           select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
         `}</style>
-        <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
+        <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
           <div className="flex items-center gap-3" style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
             <LogoMark size={50} />
             <div>
               <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>{PLATFORM_NAME}</h1>
-              <p style={{ fontSize: 12.5, color: "#B9C2CE" }}>كل مدرسينك في مكان واحد</p>
+              <p style={{ fontSize: 12.5, color: "#B0A894" }}>كل مدرسينك في مكان واحد</p>
             </div>
           </div>
         </div>
@@ -631,7 +631,7 @@ export default function StudentApp() {
               <label className="flex items-center gap-2" style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 6 }}><KeyRound size={13} /> كلمة السر</label>
               <input value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleAuthSubmit()} placeholder="••••••" type="password" style={{ width: "100%", padding: "11px 12px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 14, marginBottom: 8, boxSizing: "border-box" }} />
 
-              {authError && <p style={{ color: COLORS.red, fontSize: 12.5, marginBottom: 8 }}>{authError}</p>}
+              {authError && <p style={{ color: "#F26D6D", fontSize: 12.5, marginBottom: 8 }}>{authError}</p>}
 
               {authMode === "login" && (
                 <div className="flex items-center justify-end" style={{ marginBottom: 8 }}>
@@ -650,7 +650,7 @@ export default function StudentApp() {
                 onClick={handleAuthSubmit}
                 disabled={authLoading}
                 className="flex items-center justify-center gap-2"
-                style={{ width: "100%", marginTop: 8, padding: "12px 14px", borderRadius: 10, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 14.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}
+                style={{ width: "100%", marginTop: 8, padding: "12px 14px", borderRadius: 10, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 14.5, fontWeight: 700, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}
               >
                 {authLoading ? <Loader2 size={17} className="animate-spin" /> : authMode === "register" ? "إنشاء الحساب" : "دخول"}
               </button>
@@ -682,12 +682,12 @@ export default function StudentApp() {
         input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 1; }
         select option { background: ${COLORS.card}; color: ${COLORS.ink}; }
       `}</style>
-      <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
+      <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "30px 16px 40px", position: "relative", overflow: "hidden" }}>
         <div className="flex items-center gap-3" style={{ maxWidth: 760, margin: "0 auto", position: "relative" }}>
           <LogoMark size={50} />
           <div>
             <h1 style={{ fontWeight: 900, fontSize: 24, color: "#fff" }}>{PLATFORM_NAME}</h1>
-            <p style={{ fontSize: 12.5, color: "#B9C2CE" }}>مع {myTeacher?.name || "معلمك"}</p>
+            <p style={{ fontSize: 12.5, color: "#B0A894" }}>مع {myTeacher?.name || "معلمك"}</p>
           </div>
           <button onClick={openProfile} className="flex items-center justify-center" style={{ marginRight: "auto", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, width: 36, height: 36, color: "#fff", cursor: "pointer" }} aria-label="الملف الشخصي">
             <Settings size={15} />
@@ -699,12 +699,12 @@ export default function StudentApp() {
             <LogOut size={13} /> خروج
           </button>
         </div>
-        <p style={{ fontSize: 11.5, color: "#8B95A3", maxWidth: 760, margin: "8px auto 0", position: "relative" }}>أهلاً {student.name} 👋 {student.grade ? `· ${student.grade}` : ""}</p>
+        <p style={{ fontSize: 11.5, color: "#98917E", maxWidth: 760, margin: "8px auto 0", position: "relative" }}>أهلاً {student.name} 👋 {student.grade ? `· ${student.grade}` : ""}</p>
         {allLectures.length > 0 && (
           <div style={{ maxWidth: 760, margin: "10px auto 0", position: "relative" }}>
             <div className="flex items-center justify-between" style={{ marginBottom: 5 }}>
-              <span style={{ fontSize: 11, color: "#B9C2CE" }}>تقدمك</span>
-              <span style={{ fontSize: 11, color: "#B9C2CE" }}>{completedCount} من {allLectures.length}</span>
+              <span style={{ fontSize: 11, color: "#B0A894" }}>تقدمك</span>
+              <span style={{ fontSize: 11, color: "#B0A894" }}>{completedCount} من {allLectures.length}</span>
             </div>
             <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
               <div style={{ height: "100%", width: `${allLectures.length ? (completedCount / allLectures.length) * 100 : 0}%`, background: COLORS.gold, borderRadius: 999, transition: "width 0.3s" }} />
@@ -716,7 +716,7 @@ export default function StudentApp() {
             {badges.map((b) => {
               const BIcon = b.icon;
               return (
-                <span key={b.label} className="flex items-center gap-1" style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, background: b.earned ? COLORS.gold : "rgba(255,255,255,0.08)", color: b.earned ? "#1B1533" : "#8B95A3", border: `1px solid ${b.earned ? COLORS.gold : "rgba(255,255,255,0.15)"}` }}>
+                <span key={b.label} className="flex items-center gap-1" style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, background: b.earned ? COLORS.gold : "rgba(255,255,255,0.08)", color: b.earned ? "#131316" : "#98917E", border: `1px solid ${b.earned ? COLORS.gold : "rgba(255,255,255,0.15)"}` }}>
                   <BIcon size={11} /> {b.label}
                 </span>
               );
@@ -797,7 +797,7 @@ export default function StudentApp() {
                                   <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>{l.title}</span>
                                 </div>
                                 {isUnlocked && (
-                                  <button onClick={() => playLecture(l)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#fff", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
+                                  <button onClick={() => playLecture(l)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#191407", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
                                     <Play size={13} fill="#fff" /> شغّل
                                   </button>
                                 )}
@@ -855,7 +855,7 @@ export default function StudentApp() {
                                   <button onClick={() => tryUnlock(l)} style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: COLORS.surface, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>فتح</button>
                                 </div>
                               )}
-                              {codeErrors[l.id] && <p style={{ color: COLORS.red, fontSize: 12, marginTop: 6 }}>{codeErrors[l.id]}</p>}
+                              {codeErrors[l.id] && <p style={{ color: "#F26D6D", fontSize: 12, marginTop: 6 }}>{codeErrors[l.id]}</p>}
                               {!isUnlocked && (() => {
                                 const myRequest = myPayments.find((p) => p.subjectName === s.name);
                                 if (myRequest && myRequest.decision?.status !== "rejected") {
@@ -869,7 +869,7 @@ export default function StudentApp() {
                                 return paymentPanelOpen === s.id ? (
                                   <div style={{ marginTop: 8, background: COLORS.paper, borderRadius: 9, padding: 10, border: `1px dashed ${COLORS.line}` }}>
                                     <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="ملاحظة (زي: حولت فودافون كاش)" style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12, marginBottom: 8, boxSizing: "border-box", background: COLORS.card }} />
-                                    <button onClick={() => sendPaymentRequest(s)} disabled={paymentSending} className="flex items-center justify-center gap-1 w-full" style={{ padding: "8px", borderRadius: 8, border: "none", background: COLORS.gold, color: "#1B1533", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+                                    <button onClick={() => sendPaymentRequest(s)} disabled={paymentSending} className="flex items-center justify-center gap-1 w-full" style={{ padding: "8px", borderRadius: 8, border: "none", background: COLORS.gold, color: "#131316", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
                                       {paymentSending ? <Loader2 size={13} className="animate-spin" /> : "ابعت الطلب"}
                                     </button>
                                   </div>
@@ -954,7 +954,7 @@ export default function StudentApp() {
                     onClick={() => submitQuiz(lecture)}
                     disabled={Object.keys(quizAnswers).length < qs.length}
                     className="flex items-center justify-center gap-2 w-full"
-                    style={{ padding: "12px", borderRadius: 10, border: "none", background: Object.keys(quizAnswers).length < qs.length ? COLORS.line : `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+                    style={{ padding: "12px", borderRadius: 10, border: "none", background: Object.keys(quizAnswers).length < qs.length ? COLORS.line : `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
                   >
                     تسليم الإجابات
                   </button>
@@ -994,7 +994,7 @@ export default function StudentApp() {
               onClick={saveProfile}
               disabled={profileSaving}
               className="flex items-center justify-center gap-2 w-full"
-              style={{ padding: "11px", borderRadius: 9, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "11px", borderRadius: 9, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
             >
               {profileSaving ? <Loader2 size={16} className="animate-spin" /> : "حفظ التعديلات"}
             </button>
@@ -1018,8 +1018,8 @@ export default function StudentApp() {
         <MessageCircle size={24} color="#fff" />
       </a>
 
-      <button onClick={() => setChatOpen(true)} className="flex items-center justify-center" style={{ position: "fixed", bottom: 20, right: 20, width: 52, height: 52, borderRadius: "50%", border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, boxShadow: "0 6px 18px rgba(124,58,237,0.4)", zIndex: 40, cursor: "pointer" }} aria-label="اسأل المساعد الذكي">
-        <Bot size={24} color="#fff" />
+      <button onClick={() => setChatOpen(true)} className="flex items-center justify-center" style={{ position: "fixed", bottom: 20, right: 20, width: 52, height: 52, borderRadius: "50%", border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, boxShadow: "0 6px 18px rgba(201,162,39,0.40)", zIndex: 40, cursor: "pointer" }} aria-label="اسأل المساعد الذكي">
+        <Bot size={24} color="#191407" />
       </button>
 
       {chatOpen && (
@@ -1067,7 +1067,7 @@ export default function StudentApp() {
                 style={{ flex: 1, padding: "11px 13px", borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 14, boxSizing: "border-box" }}
               />
               <button onClick={sendChatMessage} disabled={chatLoading} className="flex items-center justify-center" style={{ width: 42, height: 42, borderRadius: 10, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, cursor: "pointer", flexShrink: 0 }}>
-                <Send size={16} color="#fff" />
+                <Send size={16} color="#191407" />
               </button>
             </div>
           </div>

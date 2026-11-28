@@ -14,10 +14,10 @@ import { sendNewContentNotification } from "./onesignal";
 import { loginTeacher, registerTeacher, logout as authLogout, onAuthChange, createStudentAccountByTeacher } from "./auth";
 
 const COLORS = {
-  ink: "#F1EEFB", inkDeep: "#FFFFFF", paper: "#1B1533", card: "#241D42",
-  line: "#3A3060", red: "#8B5CF6", redDark: "#7C3AED", redSoft: "#2E2456",
-  gold: "#FBBF24", goldSoft: "#3D3220", teal: "#2DD4BF", tealSoft: "#123B36",
-  muted: "#A79FC4", surface: "#1E1B4B",
+  ink: "#F4EFE6", inkDeep: "#FFFFFF", paper: "#131316", card: "#1C1C21",
+  line: "#34343C", red: "#D9A404", redDark: "#A87F02", redSoft: "#2A2118",
+  gold: "#E8B93C", goldSoft: "#2E2410", teal: "#3BA273", tealSoft: "#12291E",
+  muted: "#B0A894", surface: "#1E1E22",
 };
 
 const TEACHER_NAME = "عبدالله أسامة";
@@ -25,8 +25,8 @@ const PLATFORM_NAME = "أكاديمية النخبة";
 
 function LogoMark({ size = 50 }) {
   return (
-    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #8B5CF6, #6D28D9)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid rgba(255,255,255,0.25)", flexShrink: 0 }}>
-      <Trophy size={Math.round(size * 0.52)} color="#FBBF24" />
+    <div style={{ width: size, height: size, borderRadius: size * 0.28, background: "linear-gradient(135deg, #2A2A30, #1B1B1F)", display: "flex", alignItems: "center", justifyContent: "center", border: "2px solid #C9A227", flexShrink: 0 }}>
+      <Trophy size={Math.round(size * 0.52)} color="#E8B93C" />
     </div>
   );
 }
@@ -759,7 +759,7 @@ export default function TeacherApp() {
               <input value={profileNameInput} onChange={(e) => setProfileNameInput(e.target.value)} placeholder="مثال: أ. أحمد سامي" style={{ width: "100%", padding: "13px 14px", borderRadius: 11, border: `1px solid ${COLORS.line}`, fontSize: 15, background: COLORS.paper, color: COLORS.ink, boxSizing: "border-box", marginBottom: 12 }} />
               <label style={{ fontSize: 13, color: COLORS.muted, display: "block", marginBottom: 8 }}>المادة اللي بتدرّسها</label>
               <input value={profileSubjectInput} onChange={(e) => setProfileSubjectInput(e.target.value)} placeholder="مثال: رياضيات / فيزياء / لغة عربية" style={{ width: "100%", padding: "13px 14px", borderRadius: 11, border: `1px solid ${COLORS.line}`, fontSize: 15, background: COLORS.paper, color: COLORS.ink, boxSizing: "border-box" }} />
-              <button onClick={saveTeacherProfile} disabled={profileSaving || !profileNameInput.trim() || !profileSubjectInput.trim()} className="flex items-center justify-center gap-2" style={{ width: "100%", marginTop: 16, padding: "13px 14px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+              <button onClick={saveTeacherProfile} disabled={profileSaving || !profileNameInput.trim() || !profileSubjectInput.trim()} className="flex items-center justify-center gap-2" style={{ width: "100%", marginTop: 16, padding: "13px 14px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
                 {profileSaving ? <Loader2 size={18} className="animate-spin" /> : "ابدأ"}
               </button>
               <button onClick={handleAdminLogout} style={{ width: "100%", marginTop: 10, padding: "10px", borderRadius: 11, border: "none", background: "transparent", color: COLORS.muted, fontSize: 13, cursor: "pointer" }}>تسجيل الخروج</button>
@@ -808,12 +808,12 @@ export default function TeacherApp() {
                 type="password"
                 style={{ width: "100%", padding: "13px 14px", borderRadius: 11, border: `1px solid ${COLORS.line}`, fontSize: 15, background: COLORS.paper, color: COLORS.ink, boxSizing: "border-box" }}
               />
-              {adminError && <p style={{ color: COLORS.red, fontSize: 13, marginTop: 8 }}>{adminError}</p>}
+              {adminError && <p style={{ color: "#F26D6D", fontSize: 13, marginTop: 8 }}>{adminError}</p>}
               <button
                 onClick={handleAdminSubmit}
                 disabled={checking}
                 className="flex items-center justify-center gap-2"
-                style={{ width: "100%", marginTop: 14, padding: "13px 14px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
+                style={{ width: "100%", marginTop: 14, padding: "13px 14px", borderRadius: 11, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#191407", fontSize: 15, fontWeight: 700, cursor: "pointer" }}
               >
                 {checking ? <Loader2 size={18} className="animate-spin" /> : authMode === "register" ? "إنشاء الحساب" : "دخول"}
               </button>
@@ -823,13 +823,13 @@ export default function TeacherApp() {
         )
       ) : (
         <>
-          <div style={{ background: `linear-gradient(135deg, #1E1B4B, #14123A)`, padding: "26px 16px 30px" }}>
+          <div style={{ background: `linear-gradient(135deg, #1E1E22, #101013)`, padding: "26px 16px 30px" }}>
             <div className="flex items-center justify-between" style={{ maxWidth: 760, margin: "0 auto" }}>
               <div className="flex items-center gap-3">
                 <LogoMark size={46} />
                 <div>
                   <h1 style={{ fontWeight: 900, fontSize: 21, color: "#fff" }}>لوحة تحكم {PLATFORM_NAME}</h1>
-                  <p style={{ fontSize: 12, color: "#B9C2CE" }}>{teacherProfile?.name || ""}{teacherProfile?.subject ? ` · ${teacherProfile.subject}` : ""}</p>
+                  <p style={{ fontSize: 12, color: "#B0A894" }}>{teacherProfile?.name || ""}{teacherProfile?.subject ? ` · ${teacherProfile.subject}` : ""}</p>
                 </div>
               </div>
               <button onClick={handleAdminLogout} className="flex items-center gap-1" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, padding: "8px 12px", fontSize: 12.5, color: "#fff", cursor: "pointer" }}>
@@ -854,7 +854,7 @@ export default function TeacherApp() {
               >
                 <Menu size={19} color={COLORS.ink} />
                 {(pendingSubmissions + pendingPayments) > 0 && (
-                  <span style={{ position: "absolute", top: -5, left: -5, minWidth: 18, height: 18, borderRadius: 9, background: COLORS.gold, color: "#1B1533", fontSize: 10.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>
+                  <span style={{ position: "absolute", top: -5, left: -5, minWidth: 18, height: 18, borderRadius: 9, background: COLORS.gold, color: "#131316", fontSize: 10.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>
                     {pendingSubmissions + pendingPayments}
                   </span>
                 )}
@@ -1097,7 +1097,7 @@ export default function TeacherApp() {
                     {GRADES.map((g) => (<option key={g} value={g}>{g}</option>))}
                   </select>
                   {newStudentError && <p style={{ color: COLORS.gold, fontSize: 12.5, marginBottom: 8 }}>{newStudentError}</p>}
-                  <button onClick={createStudent} disabled={newStudentSaving} className="flex items-center justify-center gap-2 w-full" style={{ padding: "10px", borderRadius: 9, border: "none", background: COLORS.gold, color: "#1B1533", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+                  <button onClick={createStudent} disabled={newStudentSaving} className="flex items-center justify-center gap-2 w-full" style={{ padding: "10px", borderRadius: 9, border: "none", background: COLORS.gold, color: "#131316", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
                     {newStudentSaving ? <Loader2 size={15} className="animate-spin" /> : <><Plus size={15} /> إنشاء الحساب</>}
                   </button>
                 </div>
@@ -1325,7 +1325,7 @@ export default function TeacherApp() {
                                 style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12.5, background: COLORS.paper, boxSizing: "border-box" }}
                               />
                             </div>
-                            <button onClick={() => gradeSubmission(row)} className="flex items-center justify-center gap-1 w-full" style={{ padding: "9px", borderRadius: 8, border: "none", background: COLORS.teal, color: "#0E2622", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+                            <button onClick={() => gradeSubmission(row)} className="flex items-center justify-center gap-1 w-full" style={{ padding: "9px", borderRadius: 8, border: "none", background: COLORS.teal, color: "#0D2018", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
                               <Check size={14} /> تم التصحيح
                             </button>
                           </>
@@ -1342,7 +1342,7 @@ export default function TeacherApp() {
                 <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 16, marginBottom: 18 }}>
                   <p style={{ fontSize: 13, fontWeight: 800, color: COLORS.ink, marginBottom: 10 }}>إعلان جديد للطلاب</p>
                   <textarea value={newAnnText} onChange={(e) => setNewAnnText(e.target.value)} placeholder="مثال: محاضرة المراجعة نزلت، وبكرة فيه اختبار على الوحدة الأولى" rows={3} style={{ width: "100%", padding: "10px 12px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 13.5, marginBottom: 10, boxSizing: "border-box", background: COLORS.paper, resize: "vertical", fontFamily: "'Tajawal', sans-serif" }} />
-                  <button onClick={addAnnouncement} disabled={annSaving || !newAnnText.trim()} className="flex items-center justify-center gap-2 w-full" style={{ padding: "10px", borderRadius: 9, border: "none", background: COLORS.gold, color: "#1B1533", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+                  <button onClick={addAnnouncement} disabled={annSaving || !newAnnText.trim()} className="flex items-center justify-center gap-2 w-full" style={{ padding: "10px", borderRadius: 9, border: "none", background: COLORS.gold, color: "#131316", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
                     {annSaving ? <Loader2 size={15} className="animate-spin" /> : <><Megaphone size={15} /> نشر الإعلان</>}
                   </button>
                   <p style={{ fontSize: 11, color: COLORS.muted, marginTop: 8 }}>أحدث إعلان بيظهر للطالب فوق المحاضرات لمدة ٣٠ يوم.</p>
@@ -1414,7 +1414,7 @@ export default function TeacherApp() {
                       {row.note && <p style={{ fontSize: 12.5, color: COLORS.ink, marginBottom: 10 }}>{row.note}</p>}
                       {!row.decision && (
                         <div className="flex gap-2">
-                          <button onClick={() => decidePayment(row, "approved")} className="flex items-center justify-center gap-1" style={{ flex: 1, padding: "9px", borderRadius: 8, border: "none", background: COLORS.teal, color: "#0E2622", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+                          <button onClick={() => decidePayment(row, "approved")} className="flex items-center justify-center gap-1" style={{ flex: 1, padding: "9px", borderRadius: 8, border: "none", background: COLORS.teal, color: "#0D2018", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
                             <Check size={14} /> قبول
                           </button>
                           <button onClick={() => decidePayment(row, "rejected")} className="flex items-center justify-center gap-1" style={{ flex: 1, padding: "9px", borderRadius: 8, border: `1px solid ${COLORS.line}`, background: "transparent", color: COLORS.muted, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
@@ -1464,7 +1464,7 @@ export default function TeacherApp() {
                   >
                     <span className="flex items-center gap-2"><ItemIcon size={16} /> {item.label}</span>
                     {item.badge > 0 && (
-                      <span style={{ fontSize: 10.5, background: COLORS.gold, color: "#1B1533", borderRadius: 999, minWidth: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, padding: "0 4px" }}>{item.badge}</span>
+                      <span style={{ fontSize: 10.5, background: COLORS.gold, color: "#131316", borderRadius: 999, minWidth: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, padding: "0 4px" }}>{item.badge}</span>
                     )}
                   </button>
                 );
@@ -1472,7 +1472,7 @@ export default function TeacherApp() {
             </div>
             <div style={{ marginTop: 22, background: "#fff", borderRadius: 14, padding: 14, textAlign: "center" }}>
               <QRCodeSVG value={`${window.location.origin}/?t=${currentUid || ""}`} size={150} style={{ margin: "0 auto" }} />
-              <p style={{ fontSize: 11.5, color: "#1B1533", fontWeight: 700, marginTop: 9 }}>امسح الكود وسجل معايا في الأكاديمية</p>
+              <p style={{ fontSize: 11.5, color: "#131316", fontWeight: 700, marginTop: 9 }}>امسح الكود وسجل معايا في الأكاديمية</p>
               <p style={{ fontSize: 10, color: "#666666" }}>اطبعه على الملازم والبوسترات</p>
             </div>
           </div>
