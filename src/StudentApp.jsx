@@ -304,15 +304,31 @@ export default function StudentApp() {
         setEntered(true);
       } else {
         const user = await loginStudent(phone, password);
+        // حسابات المعلمين والطلاب في نفس نظام الدخول: لو الحساب ده حساب معلم
+        // مينفعش يدخل كطالب — نخرجه ونوجهه لصفحة المعلم
+        let teacherProfile = null;
+        try { teacherProfile = await dbGet(`${TEACHERS_KEY}/${user.uid}`); } catch (e) {}
+        if (teacherProfile) {
+          await authLogout();
+          setAuthError("الحساب ده حساب معلم، مش طالب. ادخل من صفحة المعلم.");
+          setAuthLoading(false);
+          return;
+        }
         const tid = await resolveScope(user.uid);
         const profile = tid ? await dbGet(`${studentsKey()}/${user.uid}`) : null;
-        setStudent({ uid: user.uid, name: profile?.name || "", phone, grade: profile?.grade || GRADES[0], teacherId: tid });
-        if (tid && teachers[tid]) setMyTeacher(teachers[tid]);
+        if (!tid || !profile) {
+          await authLogout();
+          setAuthError("الحساب ده مش مسجل كطالب. اعمل حساب طالب جديد الأول.");
+          setAuthLoading(false);
+          return;
+        }
+        setStudent({ uid: user.uid, name: profile.name || "", phone, grade: profile.grade || GRADES[0], teacherId: tid });
+        if (teachers[tid]) setMyTeacher(teachers[tid]);
         setEntered(true);
       }
     } catch (e) {
       const code = e.code || "";
-      if (code.includes("email-already-in-use")) setAuthError("الرقم ده مسجل قبل كده. جرب تسجيل الدخول بدل كده.");
+      if (code.includes("email-already-in-use")) setAuthError("الرقم ده مسجل قبل كده. لو ده حساب معلم ادخل من صفحة المعلم، ولو حساب طالب جرب تسجيل الدخول.");
       else if (code.includes("wrong-password") || code.includes("invalid-credential")) setAuthError("كلمة السر غلط.");
       else if (code.includes("user-not-found")) setAuthError("الرقم ده مش مسجل. سجل حساب جديد الأول.");
       else if (code.includes("weak-password")) setAuthError("كلمة السر لازم تكون 6 حروف/أرقام على الأقل.");
