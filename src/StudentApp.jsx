@@ -54,6 +54,7 @@ export default function StudentApp() {
   const [openSubject, setOpenSubject] = useState(null);
   const [unlocked, setUnlocked] = useState({});
   const [unlockedLinks, setUnlockedLinks] = useState({});
+  const [unlockedProofs, setUnlockedProofs] = useState({});
   const [codeInputs, setCodeInputs] = useState({});
   const [codeErrors, setCodeErrors] = useState({});
   const [playing, setPlaying] = useState(null);
@@ -195,6 +196,12 @@ export default function StudentApp() {
         setUnlocked((prev) => ({ ...prev, ...u }));
       }
     } catch (e) {}
+    try {
+      const p = await dbGet(`${studentsKey()}/${uid}/unlocked_proofs`);
+      if (p && typeof p === "object") {
+        setUnlockedProofs((prev) => ({ ...prev, ...p }));
+      }
+    } catch (e) {}
   };
 
   const markComplete = async (lectureId) => {
@@ -310,6 +317,7 @@ export default function StudentApp() {
         try { teacherProfile = await dbGet(`${TEACHERS_KEY}/${user.uid}`); } catch (e) {}
         if (teacherProfile) {
           await authLogout();
+          setTeacherScope(null);
           setAuthError("الحساب ده حساب معلم، مش طالب. ادخل من صفحة المعلم.");
           setAuthLoading(false);
           return;
@@ -318,6 +326,7 @@ export default function StudentApp() {
         const profile = tid ? await dbGet(`${studentsKey()}/${user.uid}`) : null;
         if (!tid || !profile) {
           await authLogout();
+          setTeacherScope(null);
           setAuthError("الحساب ده مش مسجل كطالب. اعمل حساب طالب جديد الأول.");
           setAuthLoading(false);
           return;
@@ -339,6 +348,7 @@ export default function StudentApp() {
 
   const handleLogout = async () => {
     try { await authLogout(); } catch (e) {}
+    setTeacherScope(null);
     setStudent(null);
     setEntered(false);
     setProgress({});
@@ -424,11 +434,16 @@ export default function StudentApp() {
     }
   }, [student]);
 
-  const persistUnlock = async (lecture, codeUsed) => {
+  const persistUnlock = async (lecture, codeUsed, proof) => {
     if (!student) return;
     try {
       await dbSet(`${studentsKey()}/${student.uid}/unlocked/${lecture.id}`, true);
     } catch (e) {}
+    if (proof) {
+      try {
+        await dbSet(`${studentsKey()}/${student.uid}/unlocked_proofs/${lecture.id}`, proof);
+      } catch (e) {}
+    }
     try {
       await dbSet(`${redemptionsKey()}/${lecture.id}/${student.uid}`, {
         name: student.name,
@@ -439,28 +454,32 @@ export default function StudentApp() {
     } catch (e) {}
   };
 
-  const callUnlock = async (lectureId, code) => {
+  const callUnlock = async (lectureId, code, proof) => {
     const token = await auth.currentUser?.getIdToken();
     const teacherId = student?.teacherId || teacherScope();
+    const payload = { teacherId, lectureId };
+    if (code) payload.code = code;
+    if (proof) payload.proof = proof;
     const res = await fetch("/api/unlock", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify(code ? { teacherId, lectureId, code } : { teacherId, lectureId }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.link) throw new Error(data.error || "failed");
-    return data.link;
+    return data;
   };
 
   const tryUnlock = async (lecture) => {
     const input = (codeInputs[lecture.id] || "").trim();
     if (!input) return;
     try {
-      const link = await callUnlock(lecture.id, input);
+      const { link, proof } = await callUnlock(lecture.id, input);
       setUnlocked((prev) => ({ ...prev, [lecture.id]: true }));
       setCodeErrors((prev) => ({ ...prev, [lecture.id]: "" }));
       setUnlockedLinks((prev) => ({ ...prev, [lecture.id]: link }));
-      persistUnlock(lecture, input);
+      if (proof) setUnlockedProofs((prev) => ({ ...prev, [lecture.id]: proof }));
+      persistUnlock(lecture, input, proof);
       setPlaying(lecture.id);
     } catch (e) {
       // انتقال مؤقت: محاضرة لسه متشفرتش على السيرفر وبياناتها القديمة موجودة
@@ -481,7 +500,7 @@ export default function StudentApp() {
       return;
     }
     try {
-      const link = await callUnlock(lecture.id);
+      const { link } = await callUnlock(lecture.id, null, unlockedProofs[lecture.id]);
       setUnlockedLinks((prev) => ({ ...prev, [lecture.id]: link }));
       setPlaying(lecture.id);
     } catch (e) {

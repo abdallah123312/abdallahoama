@@ -79,8 +79,10 @@ export async function hashPassword(pw) {
 }
 
 // مفتاح آمن لتخزين بيانات الطالب في Firebase (بيشيل أي حروف ممنوعة زي . # $ / [ ])
+// الأرقام العربية (٠١٢٣) بتتحول لإنجليزي الأول، عشان اللي بيكتب بكيبورد عربي ما يبوظش حسابه
 export function phoneKey(phone) {
-  return phone.replace(/[^0-9]/g, "");
+  const latin = String(phone || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  return latin.replace(/[^0-9]/g, "");
 }
 
 // بتضغط أي صورة وتحولها لـ base64 صغير (عشان تتخزن في قاعدة البيانات من غير ما تبقى تقيلة)

@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 // التحقق من أكواد المحاضرات على السيرفر:
 // الأكواد وروابط الفيديو محفوظة في alabtal_content_private — عقدة محدش يقدر يقراها
@@ -36,6 +37,22 @@ async function dbRead(path, token) {
   const res = await fetch(`${DB_URL}/${path}.json?auth=${token}`);
   if (!res.ok) return null;
   return res.json();
+}
+
+// ختم إثبات الفتح: السيرفر بيصدره بعد ما يتأكد من الكود، والطالب بيخزنه ويرجعه
+// لما يفتح نفس المحاضرة بعد كده. الختم متوقع بـ HMAC بمفتاح سري على السيرفر بس،
+// فمحدش يقدر يزوّره — وده بديل آمن عن علامة unlocked اللي الطالب يقدر يكتبها بنفسه.
+function proofFor(uid, teacherId, lectureId) {
+  const secret = process.env.UNLOCK_SERVICE_PASSWORD || "";
+  return createHmac("sha256", secret).update(`${uid}|${teacherId}|${lectureId}`).digest("hex");
+}
+
+function proofValid(given, uid, teacherId, lectureId) {
+  if (!given || typeof given !== "string") return false;
+  const expected = proofFor(uid, teacherId, lectureId);
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 const hits = new Map();
@@ -79,8 +96,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { teacherId, lectureId, code } = req.body || {};
-  if (!lectureId || typeof lectureId !== "string" || !teacherId || typeof teacherId !== "string") {
+  const { teacherId, lectureId, code, proof } = req.body || {};
+  const idOk = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
+  if (!idOk(lectureId) || !idOk(teacherId)) {
     res.status(400).json({ error: "teacherId and lectureId required" });
     return;
   }
@@ -94,18 +112,18 @@ export default async function handler(req, res) {
     }
 
     if (code !== undefined && code !== null && String(code).trim() !== "") {
-      // فتح جديد: قارن الكود على السيرفر
+      // فتح جديد: قارن الكود على السيرفر، ولو صح اديله الرابط + ختم إثبات
       if (String(code).trim() === String(priv.code || "").trim()) {
-        res.status(200).json({ link: priv.link });
+        res.status(200).json({ link: priv.link, proof: proofFor(uid, teacherId, lectureId) });
       } else {
         res.status(403).json({ error: "الكود مش صح" });
       }
       return;
     }
 
-    // من غير كود: الطالب فتحها قبل كده؟ اتأكد من حسابه بتوكنه هو
-    const entitled = await dbRead(`alabtal_students/${encodeURIComponent(teacherId)}/${uid}/unlocked/${encodeURIComponent(lectureId)}`, idToken);
-    if (entitled === true) {
+    // من غير كود: لازم ختم إثبات صالح من فتح سابق (العلامة اللي الطالب بيكتبها
+    // بنفسه في حسابه مش كفاية، لأن أي حد يقدر يزوّرها)
+    if (proofValid(proof, uid, teacherId, lectureId)) {
       res.status(200).json({ link: priv.link });
     } else {
       res.status(403).json({ error: "المحاضرة دي مقفولة، اكتب الكود عشان تفتحها." });
