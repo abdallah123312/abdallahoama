@@ -580,26 +580,26 @@ export default function StudentApp() {
   if (!entered) {
     return (
       <div dir="rtl" style={{ minHeight: "100vh", background: "linear-gradient(160deg, #C9F5DF 0%, #E6F9F0 34%, #DFF1FD 78%, #CFE8FC 100%)", backgroundAttachment: "fixed", fontFamily: "'Tajawal', sans-serif", display: "flex", flexDirection: "column" }}>
-        <div style={{ background: `linear-gradient(135deg, #0FB27A, #4ADE80)`, padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
-          <div style={{ position: "absolute", inset: 0, opacity: 0.05, backgroundImage: `repeating-linear-gradient(45deg, #fff 0 2px, transparent 2px 40px)` }} />
+        <div style={{ background: "transparent", padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
+          <div style={{ position: "absolute", inset: 0, opacity: 0.04, backgroundImage: `repeating-linear-gradient(45deg, #0C241B 0 2px, transparent 2px 40px)` }} />
           <div style={{ position: "relative", marginBottom: 20 }}><LogoMark size={110} /></div>
-          <h1 style={{ fontWeight: 900, fontSize: 30, color: "#fff", marginBottom: 8, position: "relative" }}>{PLATFORM_NAME}</h1>
-          <p style={{ fontSize: 13, color: "rgba(255,255,255,0.85)", maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
+          <h1 style={{ fontWeight: 900, fontSize: 30, color: COLORS.ink, marginBottom: 8, position: "relative" }}>{PLATFORM_NAME}</h1>
+          <p style={{ fontSize: 13, color: COLORS.muted, maxWidth: 320, lineHeight: 1.8, marginBottom: 26, position: "relative" }}>
             محاضرات أفضل المدرسين في مكان واحد — اختر معلمك وابدأ التفوق.
           </p>
           <button
             onClick={() => setEntered(true)}
-            style={{ position: "relative", padding: "14px 40px", borderRadius: 999, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#FFFFFF", fontSize: 15.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 20px rgba(201,162,39,0.30)" }}
+            style={{ position: "relative", padding: "14px 40px", borderRadius: 999, border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, color: "#FFFFFF", fontSize: 15.5, fontWeight: 700, cursor: "pointer", boxShadow: "0 10px 22px rgba(15,178,122,0.35)" }}
           >
             ابدأ الآن
           </button>
         </div>
 
         <div className="flex items-center justify-center gap-3" style={{ padding: "18px 16px", background: COLORS.card, borderTop: `1px solid ${COLORS.line}` }}>
-          <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" style={{ textDecoration: "none", background: COLORS.tealSoft, color: COLORS.ink, padding: "9px 14px", borderRadius: 10, fontSize: 12.5, fontWeight: 700 }}>
+          <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" style={{ textDecoration: "none", background: COLORS.tealSoft, color: COLORS.ink, padding: "9px 14px", borderRadius: 999, fontSize: 12.5, fontWeight: 700 }}>
             <MessageCircle size={15} color={COLORS.teal} /> دعم واتساب
           </a>
-          <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" style={{ textDecoration: "none", background: COLORS.redSoft, color: COLORS.ink, padding: "9px 14px", borderRadius: 10, fontSize: 12.5, fontWeight: 700 }}>
+          <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" style={{ textDecoration: "none", background: COLORS.redSoft, color: COLORS.ink, padding: "9px 14px", borderRadius: 999, fontSize: 12.5, fontWeight: 700 }}>
             <Facebook size={15} color="#93A7CC" /> صفحتنا
           </a>
         </div>
