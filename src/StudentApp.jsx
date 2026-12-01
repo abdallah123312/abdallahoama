@@ -553,9 +553,10 @@ export default function StudentApp() {
     setChatInput("");
     setChatLoading(true);
     try {
+      const token = await auth.currentUser?.getIdToken().catch(() => null);
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ messages: nextMessages }),
       });
       const data = await res.json();
@@ -886,7 +887,7 @@ export default function StudentApp() {
             const doneInSubject = s.lectures.filter((l) => progress[l.id]).length;
             return (
               <div key={s.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, overflow: "hidden", borderRight: `4px solid ${COLORS.red}` }}>
-                <button onClick={() => setOpenSubject(isOpen && !query.trim() ? null : s.id)} className="pressable flex items-center justify-between w-full" style={{ padding: "16px 18px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
+                <button onClick={() => setOpenSubject(isOpen && !query.trim() ? null : s.id)} className="pressable flex items-center justify-between w-full" aria-expanded={isOpen} style={{ padding: "16px 18px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
                   <div className="flex items-center gap-3">
                     <div className="flex items-center justify-center" style={{ width: 42, height: 42, borderRadius: 12, background: COLORS.redSoft }}>
                       {s.icon ? <span style={{ fontSize: 20 }}>{s.icon}</span> : <BookOpen size={19} color={COLORS.red} />}
@@ -919,7 +920,7 @@ export default function StudentApp() {
                           const sectionRow = { display: "flex", alignItems: "center", gap: 10, width: "100%", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "10px 12px", textAlign: "right", boxSizing: "border-box" };
                           return (
                             <div key={l.id} className="card-in" style={{ background: COLORS.paper, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: "hidden", animationDelay: `${Math.min(li * 45, 225)}ms` }}>
-                              <button onClick={() => setOpenLecture(isOpen ? null : l.id)} className="pressable flex items-center justify-between w-full" style={{ padding: "12px 14px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
+                              <button onClick={() => setOpenLecture(isOpen ? null : l.id)} className="pressable flex items-center justify-between w-full" aria-expanded={isOpen} style={{ padding: "12px 14px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
                                 <div className="flex items-center gap-2">
                                   <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 9, background: isDone ? COLORS.tealSoft : isUnlocked ? COLORS.redSoft : COLORS.redSoft, flexShrink: 0 }}>
                                     {isDone ? <CheckCircle2 size={15} color={COLORS.teal} /> : isUnlocked ? <Unlock size={15} color={COLORS.red} /> : <Lock size={15} color={COLORS.red} />}
@@ -979,7 +980,7 @@ export default function StudentApp() {
                                     </span>
                                     <ChevronLeft size={16} color={COLORS.muted} />
                                   </button>
-                                  <button onClick={() => markComplete(l.id)} className="pressable flex items-center justify-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
+                                  <button onClick={() => markComplete(l.id)} className="pressable flex items-center justify-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "10px 12px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
                                     {isDone ? <CheckCircle2 size={13} /> : <Circle size={13} />} {isDone ? "خلصتها" : "علّمها خلصت"}
                                   </button>
                                   {l.homework ? (
@@ -1001,11 +1002,11 @@ export default function StudentApp() {
                                     </div>
                                   )}
                                   {submissions[l.id]?.grading ? (
-                                    <div className="flex items-center gap-1" style={{ background: COLORS.tealSoft, border: `1px solid ${COLORS.teal}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, color: COLORS.teal }}>
+                                    <div className="flex items-center gap-1" style={{ background: COLORS.tealSoft, border: `1px solid ${COLORS.teal}`, borderRadius: 8, padding: "10px 12px", fontSize: 11.5, color: COLORS.teal }}>
                                       <FileCheck size={13} /> الواجب اتصحح{submissions[l.id].grading.score ? `: ${submissions[l.id].grading.score}` : ""}
                                     </div>
                                   ) : submissions[l.id]?.answer ? (
-                                    <div className="flex items-center gap-1" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, color: COLORS.muted }}>
+                                    <div className="flex items-center gap-1" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "10px 12px", fontSize: 11.5, color: COLORS.muted }}>
                                       <FileCheck size={13} /> سلّمت الواجب
                                     </div>
                                   ) : (
@@ -1379,7 +1380,7 @@ export default function StudentApp() {
             const TIcon = t.icon;
             const active = tab === t.id;
             return (
-              <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center justify-center" style={{ flex: 1, padding: "9px 0 7px", background: "none", border: "none", cursor: "pointer", color: active ? COLORS.gold : COLORS.muted, fontFamily: "'Tajawal', sans-serif" }}>
+              <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center justify-center" style={{ flex: 1, padding: "11px 0 9px", background: "none", border: "none", cursor: "pointer", color: active ? COLORS.gold : COLORS.muted, fontFamily: "'Tajawal', sans-serif" }}>
                 <TIcon size={21} />
                 <span style={{ fontSize: 10.5, fontWeight: active ? 800 : 600, marginTop: 3 }}>{t.label}</span>
                 <span style={{ width: 5, height: 5, borderRadius: "50%", background: active ? COLORS.gold : "transparent", marginTop: 3 }} />

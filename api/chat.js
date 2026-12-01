@@ -1,3 +1,12 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+// مساعد الطلاب الذكي: لازم توكن دخول صالح (نفس تحقق unlock.js) عشان محدش
+// يستخدم الخدمة من بره المنصة ويحرّق رصيد الـ API على حساب المعلم.
+const PROJECT_ID = "easymath-fb7a0";
+const JWKS = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
+);
+
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -18,6 +27,22 @@ export default async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   if (rateLimited(ip)) {
     res.status(429).json({ error: "طلبات كتير في وقت قصير، استنى شوية وجرب تاني." });
+    return;
+  }
+
+  const authHeader = String(req.headers.authorization || "");
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!idToken) {
+    res.status(401).json({ error: "لازم تسجل دخول الأول." });
+    return;
+  }
+  try {
+    await jwtVerify(idToken, JWKS, {
+      issuer: `https://securetoken.google.com/${PROJECT_ID}`,
+      audience: PROJECT_ID,
+    });
+  } catch (e) {
+    res.status(401).json({ error: "جلسة الدخول مش صالحة، سجل دخول من جديد." });
     return;
   }
 
@@ -54,7 +79,7 @@ export default async function handler(req, res) {
         model: "claude-haiku-4-5-20251001",
         max_tokens: 500,
         system:
-          "إنت مساعد تعليمي في منصة الأبطال، بتساعد طلاب من الصف الرابع الابتدائي للصف الثالث الثانوي في مصر. جاوب بالعربي بطريقة مبسطة وواضحة ومناسبة لسن الطالب. اشرح خطوة بخطوة لو السؤال محتاج كده. لو السؤال مش له علاقة بالمذاكرة أو المناهج الدراسية، اعتذر بلطف واطلب من الطالب يسأل عن حاجة تخص دراسته.",
+          "إنت مساعد تعليمي في أكاديمية النخبة، بتساعد طلاب من الصف الرابع الابتدائي للصف الثالث الثانوي في مصر. جاوب بالعربي بطريقة مبسطة وواضحة ومناسبة لسن الطالب. اشرح خطوة بخطوة لو السؤال محتاج كده. لو السؤال مش له علاقة بالمذاكرة أو المناهج الدراسية، اعتذر بلطف واطلب من الطالب يسأل عن حاجة تخص دراسته.",
         messages: clean,
       }),
     });
