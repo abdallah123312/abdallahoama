@@ -960,7 +960,7 @@ export default function TeacherApp() {
                 const ItemIcon = item.icon;
                 const active = activeTab === item.key;
                 return (
-                  <button key={item.key} onClick={() => setActiveTab(item.key)} className="flex items-center gap-2" style={{ flexShrink: 0, padding: "9px 14px", borderRadius: 999, border: `1px solid ${active ? COLORS.gold : COLORS.line}`, background: active ? `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` : COLORS.card, color: active ? "#191407" : COLORS.ink, fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
+                  <button key={item.key} onClick={() => setActiveTab(item.key)} className="pressable flex items-center gap-2" style={{ flexShrink: 0, padding: "9px 14px", borderRadius: 999, border: `1px solid ${active ? COLORS.gold : COLORS.line}`, background: active ? `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` : COLORS.card, color: active ? "#191407" : COLORS.ink, fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
                     <ItemIcon size={15} />
                     {item.label}
                     {item.badge > 0 && (

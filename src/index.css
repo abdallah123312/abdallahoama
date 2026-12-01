@@ -1,3 +1,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ===== Motion system (Emil Kowalski principles: transform/opacity only, ease-out, fast) ===== */
+:root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+button { -webkit-tap-highlight-color: transparent; }
+.accordion { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.27s var(--ease-out); }
+.accordion.open { grid-template-rows: 1fr; }
+.accordion > .accordion-inner { overflow: hidden; min-height: 0; }
+.pressable { transition: transform 0.13s var(--ease-out); }
+.pressable:active { transform: scale(0.965); }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.card-in { animation: cardIn 0.32s var(--ease-out) both; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fadeIn 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .accordion { transition: none; }
+  .card-in, .fade-in { animation: none; }
+  .pressable { transition: none; }
+  .pressable:active { transform: none; }
+}

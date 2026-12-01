@@ -886,7 +886,7 @@ export default function StudentApp() {
             const doneInSubject = s.lectures.filter((l) => progress[l.id]).length;
             return (
               <div key={s.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 16, overflow: "hidden", borderRight: `4px solid ${COLORS.red}` }}>
-                <button onClick={() => setOpenSubject(isOpen && !query.trim() ? null : s.id)} className="flex items-center justify-between w-full" style={{ padding: "16px 18px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
+                <button onClick={() => setOpenSubject(isOpen && !query.trim() ? null : s.id)} className="pressable flex items-center justify-between w-full" style={{ padding: "16px 18px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
                   <div className="flex items-center gap-3">
                     <div className="flex items-center justify-center" style={{ width: 42, height: 42, borderRadius: 12, background: COLORS.redSoft }}>
                       {s.icon ? <span style={{ fontSize: 20 }}>{s.icon}</span> : <BookOpen size={19} color={COLORS.red} />}
@@ -904,21 +904,22 @@ export default function StudentApp() {
                   <ChevronDown size={18} color={COLORS.muted} style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s" }} />
                 </button>
 
-                {isOpen && (
+                <div className={"accordion" + (isOpen ? " open" : "")}>
+                  <div className="accordion-inner">
                   <div style={{ padding: "0 18px 18px" }}>
                     {s.lectures.length === 0 ? (
                       <p style={{ fontSize: 13, color: COLORS.muted, padding: "6px 2px" }}>لسه مفيش محاضرات في المادة دي.</p>
                     ) : (
                       <div className="flex flex-col" style={{ gap: 9 }}>
-                        {s.lectures.map((l) => {
+                        {s.lectures.map((l, li) => {
                           const isUnlocked = unlocked[l.id] || !!progress[l.id];
                           const isDone = !!progress[l.id];
                           const hasQuiz = (l.quiz || []).length > 0;
                           const isOpen = openLecture === l.id;
                           const sectionRow = { display: "flex", alignItems: "center", gap: 10, width: "100%", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "10px 12px", textAlign: "right", boxSizing: "border-box" };
                           return (
-                            <div key={l.id} style={{ background: COLORS.paper, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: "hidden" }}>
-                              <button onClick={() => setOpenLecture(isOpen ? null : l.id)} className="flex items-center justify-between w-full" style={{ padding: "12px 14px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
+                            <div key={l.id} className="card-in" style={{ background: COLORS.paper, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: "hidden", animationDelay: `${Math.min(li * 45, 225)}ms` }}>
+                              <button onClick={() => setOpenLecture(isOpen ? null : l.id)} className="pressable flex items-center justify-between w-full" style={{ padding: "12px 14px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
                                 <div className="flex items-center gap-2">
                                   <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 9, background: isDone ? COLORS.tealSoft : isUnlocked ? COLORS.redSoft : COLORS.redSoft, flexShrink: 0 }}>
                                     {isDone ? <CheckCircle2 size={15} color={COLORS.teal} /> : isUnlocked ? <Unlock size={15} color={COLORS.red} /> : <Lock size={15} color={COLORS.red} />}
@@ -934,11 +935,13 @@ export default function StudentApp() {
                                 </div>
                                 <ChevronDown size={17} color={COLORS.muted} style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s", flexShrink: 0 }} />
                               </button>
-                              {isOpen && !isUnlocked && (
+                              <div className={"accordion" + (isOpen ? " open" : "")}>
+                                <div className="accordion-inner">
+                              {!isUnlocked && (
                                 <div style={{ padding: "0 14px 14px" }}>
                                   <div className="flex gap-2">
                                     <input value={codeInputs[l.id] || ""} onChange={(e) => setCodeInputs((prev) => ({ ...prev, [l.id]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && tryUnlock(l)} placeholder="اكتب كود المحاضرة" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} style={{ flex: 1, padding: "9px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 13.5, boxSizing: "border-box", background: COLORS.card }} />
-                                    <button onClick={() => tryUnlock(l)} style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: COLORS.surface, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>فتح</button>
+                                    <button onClick={() => tryUnlock(l)} className="pressable" style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: COLORS.surface, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>فتح</button>
                                   </div>
                                   {codeErrors[l.id] && <p style={{ color: "#F26D6D", fontSize: 12, marginTop: 6 }}>{codeErrors[l.id]}</p>}
                                   {(() => {
@@ -966,9 +969,9 @@ export default function StudentApp() {
                                   })()}
                                 </div>
                               )}
-                              {isOpen && isUnlocked && (
+                              {isUnlocked && (
                                 <div className="flex flex-col" style={{ padding: "0 12px 12px", gap: 8 }}>
-                                  <button onClick={() => playLecture(l)} style={{ ...sectionRow, cursor: "pointer" }}>
+                                  <button onClick={() => playLecture(l)} className="pressable" style={{ ...sectionRow, cursor: "pointer" }}>
                                     <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.redSoft, flexShrink: 0 }}><Play size={15} color={COLORS.red} fill={COLORS.red} /></span>
                                     <span style={{ flex: 1 }}>
                                       <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>الشرح</span>
@@ -976,11 +979,11 @@ export default function StudentApp() {
                                     </span>
                                     <ChevronLeft size={16} color={COLORS.muted} />
                                   </button>
-                                  <button onClick={() => markComplete(l.id)} className="flex items-center justify-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
+                                  <button onClick={() => markComplete(l.id)} className="pressable flex items-center justify-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
                                     {isDone ? <CheckCircle2 size={13} /> : <Circle size={13} />} {isDone ? "خلصتها" : "علّمها خلصت"}
                                   </button>
                                   {l.homework ? (
-                                    <button onClick={() => setHomeworkModal(l.homework)} style={{ ...sectionRow, cursor: "pointer" }}>
+                                    <button onClick={() => setHomeworkModal(l.homework)} className="pressable" style={{ ...sectionRow, cursor: "pointer" }}>
                                       <img src={l.homework} alt="الواجب" style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 9, flexShrink: 0 }} />
                                       <span style={{ flex: 1 }}>
                                         <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>الواجب</span>
@@ -1006,7 +1009,7 @@ export default function StudentApp() {
                                       <FileCheck size={13} /> سلّمت الواجب
                                     </div>
                                   ) : (
-                                    <button onClick={() => { setSubmitPanelOpen(submitPanelOpen === l.id ? null : l.id); setSubmitNote(""); }} style={{ ...sectionRow, cursor: "pointer" }}>
+                                    <button onClick={() => { setSubmitPanelOpen(submitPanelOpen === l.id ? null : l.id); setSubmitNote(""); }} className="pressable" style={{ ...sectionRow, cursor: "pointer" }}>
                                       <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.goldSoft, flexShrink: 0 }}><Upload size={15} color={COLORS.gold} /></span>
                                       <span style={{ flex: 1 }}>
                                         <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>تسليم الواجب</span>
@@ -1026,7 +1029,7 @@ export default function StudentApp() {
                                     </div>
                                   )}
                                   {hasQuiz ? (
-                                    <button onClick={() => { setQuizOpenFor(l.id); setQuizAnswers({}); setQuizResult(null); }} style={{ ...sectionRow, cursor: "pointer" }}>
+                                    <button onClick={() => { setQuizOpenFor(l.id); setQuizAnswers({}); setQuizResult(null); }} className="pressable" style={{ ...sectionRow, cursor: "pointer" }}>
                                       <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.tealSoft, flexShrink: 0 }}><ClipboardCheck size={15} color={COLORS.teal} /></span>
                                       <span style={{ flex: 1 }}>
                                         <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>الامتحان</span>
@@ -1045,13 +1048,16 @@ export default function StudentApp() {
                                   )}
                                 </div>
                               )}
+                                </div>
+                              </div>
                             </div>
                           );
                         })}
                       </div>
                     )}
                   </div>
-                )}
+                  </div>
+                </div>
               </div>
             );
           })}
