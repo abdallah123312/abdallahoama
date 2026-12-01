@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone, Home } from "lucide-react";
+import { Play, Lock, Unlock, X, Loader2, BookOpen, ChevronDown, ChevronLeft, Search, Sparkles, Video, User, Phone, KeyRound, LogOut, Facebook, MessageCircle, CheckCircle2, Circle, ClipboardCheck, Award, Bell, Settings, Bot, Send, Upload, Wallet, FileCheck, Flame, Trophy, Target, Megaphone, Home } from "lucide-react";
 import { toast } from "sonner";
 import { dbGet, dbSet, normalizeSubjects, compressImage, setTeacherScope, teacherScope, contentKey, studentsKey, submissionsKey, paymentsKey, quizResultsKey, redemptionsKey, announcementsKey, TEACHERS_KEY, STUDENT_INDEX_KEY, FOUNDER_UID } from "./storage";
 import { auth } from "./firebase";
@@ -52,6 +52,7 @@ export default function StudentApp() {
   const [loadError, setLoadError] = useState(false);
   const [subjects, setSubjects] = useState([]);
   const [openSubject, setOpenSubject] = useState(null);
+  const [openLecture, setOpenLecture] = useState(null);
   const [unlocked, setUnlocked] = useState({});
   const [unlockedLinks, setUnlockedLinks] = useState({});
   const [unlockedProofs, setUnlockedProofs] = useState({});
@@ -795,7 +796,7 @@ export default function StudentApp() {
                     <Play size={13} fill="#fff" /> شغّل المحاضرة
                   </button>
                 ) : (
-                  <button onClick={() => { setTab("lectures"); setOpenSubject(nextLecture.subjectId); }} style={{ border: `1px solid ${COLORS.gold}`, borderRadius: 10, padding: "10px 18px", color: COLORS.gold, fontSize: 13, fontWeight: 800, cursor: "pointer", background: "transparent" }}>
+                  <button onClick={() => { setTab("lectures"); setOpenSubject(nextLecture.subjectId); setOpenLecture(nextLecture.id); }} style={{ border: `1px solid ${COLORS.gold}`, borderRadius: 10, padding: "10px 18px", color: COLORS.gold, fontSize: 13, fontWeight: 800, cursor: "pointer", background: "transparent" }}>
                     افتحها من محاضراتي
                   </button>
                 )}
@@ -913,98 +914,137 @@ export default function StudentApp() {
                           const isUnlocked = unlocked[l.id] || !!progress[l.id];
                           const isDone = !!progress[l.id];
                           const hasQuiz = (l.quiz || []).length > 0;
+                          const isOpen = openLecture === l.id;
+                          const sectionRow = { display: "flex", alignItems: "center", gap: 10, width: "100%", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: "10px 12px", textAlign: "right", boxSizing: "border-box" };
                           return (
-                            <div key={l.id} style={{ background: COLORS.paper, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: "12px 14px" }}>
-                              <div className="flex items-center justify-between" style={{ marginBottom: isUnlocked ? 0 : 10 }}>
+                            <div key={l.id} style={{ background: COLORS.paper, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: "hidden" }}>
+                              <button onClick={() => setOpenLecture(isOpen ? null : l.id)} className="flex items-center justify-between w-full" style={{ padding: "12px 14px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
                                 <div className="flex items-center gap-2">
-                                  <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 9, background: isUnlocked ? COLORS.tealSoft : COLORS.redSoft }}>
-                                    {isUnlocked ? <Unlock size={15} color={COLORS.teal} /> : <Lock size={15} color={COLORS.red} />}
+                                  <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 9, background: isDone ? COLORS.tealSoft : isUnlocked ? COLORS.redSoft : COLORS.redSoft, flexShrink: 0 }}>
+                                    {isDone ? <CheckCircle2 size={15} color={COLORS.teal} /> : isUnlocked ? <Unlock size={15} color={COLORS.red} /> : <Lock size={15} color={COLORS.red} />}
                                   </div>
-                                  <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>{l.title}</span>
+                                  <div>
+                                    <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>{l.title}</div>
+                                    <div style={{ fontSize: 11.5, color: COLORS.muted, marginTop: 1 }}>
+                                      {isDone ? "خلّصتها" : isUnlocked ? "مفتوحة" : "مقفولة"}
+                                      {hasQuiz ? " · فيها امتحان" : ""}
+                                      {l.homework ? " · فيها واجب" : ""}
+                                    </div>
+                                  </div>
                                 </div>
-                                {isUnlocked && (
-                                  <button onClick={() => playLecture(l)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 9, padding: "8px 14px", color: "#FFFFFF", fontSize: 12.5, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
-                                    <Play size={13} fill="#fff" /> شغّل
+                                <ChevronDown size={17} color={COLORS.muted} style={{ transform: isOpen ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s", flexShrink: 0 }} />
+                              </button>
+                              {isOpen && !isUnlocked && (
+                                <div style={{ padding: "0 14px 14px" }}>
+                                  <div className="flex gap-2">
+                                    <input value={codeInputs[l.id] || ""} onChange={(e) => setCodeInputs((prev) => ({ ...prev, [l.id]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && tryUnlock(l)} placeholder="اكتب كود المحاضرة" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} style={{ flex: 1, padding: "9px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 13.5, boxSizing: "border-box", background: COLORS.card }} />
+                                    <button onClick={() => tryUnlock(l)} style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: COLORS.surface, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>فتح</button>
+                                  </div>
+                                  {codeErrors[l.id] && <p style={{ color: "#F26D6D", fontSize: 12, marginTop: 6 }}>{codeErrors[l.id]}</p>}
+                                  {(() => {
+                                    const myRequest = myPayments.find((p) => p.subjectName === s.name);
+                                    if (myRequest && myRequest.decision?.status !== "rejected") {
+                                      return (
+                                        <div className="flex items-center gap-1" style={{ marginTop: 8, fontSize: 11.5, color: myRequest.decision ? (myRequest.decision.status === "approved" ? COLORS.teal : COLORS.red) : COLORS.gold }}>
+                                          <Wallet size={12} />
+                                          {myRequest.decision ? (myRequest.decision.status === "approved" ? "اتوافق على طلبك، استنى الكود" : "الطلب اترفض") : "طلبك عند المعلم، استنى"}
+                                        </div>
+                                      );
+                                    }
+                                    return paymentPanelOpen === s.id ? (
+                                      <div style={{ marginTop: 8, background: COLORS.paper, borderRadius: 9, padding: 10, border: `1px dashed ${COLORS.line}` }}>
+                                        <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="ملاحظة (زي: حولت فودافون كاش)" style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12, marginBottom: 8, boxSizing: "border-box", background: COLORS.card }} />
+                                        <button onClick={() => sendPaymentRequest(s)} disabled={paymentSending} className="flex items-center justify-center gap-1 w-full" style={{ padding: "8px", borderRadius: 8, border: "none", background: COLORS.gold, color: "#131316", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
+                                          {paymentSending ? <Loader2 size={13} className="animate-spin" /> : "ابعت الطلب"}
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button onClick={() => { setPaymentPanelOpen(s.id); setPaymentNote(""); }} className="flex items-center gap-1" style={{ marginTop: 8, background: "none", border: "none", color: COLORS.gold, fontSize: 11.5, cursor: "pointer", textDecoration: "underline" }}>
+                                        <Wallet size={12} /> ملكش كود؟ اطلب فتحها
+                                      </button>
+                                    );
+                                  })()}
+                                </div>
+                              )}
+                              {isOpen && isUnlocked && (
+                                <div className="flex flex-col" style={{ padding: "0 12px 12px", gap: 8 }}>
+                                  <button onClick={() => playLecture(l)} style={{ ...sectionRow, cursor: "pointer" }}>
+                                    <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.redSoft, flexShrink: 0 }}><Play size={15} color={COLORS.red} fill={COLORS.red} /></span>
+                                    <span style={{ flex: 1 }}>
+                                      <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>الشرح</span>
+                                      <span style={{ display: "block", fontSize: 11.5, color: COLORS.muted }}>شاهد فيديو المحاضرة</span>
+                                    </span>
+                                    <ChevronLeft size={16} color={COLORS.muted} />
                                   </button>
-                                )}
-                              </div>
-                              {isUnlocked && (
-                                <div className="flex items-center gap-2" style={{ marginTop: 10 }}>
-                                  <button onClick={() => markComplete(l.id)} className="flex items-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
+                                  <button onClick={() => markComplete(l.id)} className="flex items-center justify-center gap-1" style={{ background: isDone ? COLORS.tealSoft : COLORS.card, border: `1px solid ${isDone ? COLORS.teal : COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, cursor: "pointer", color: isDone ? COLORS.teal : COLORS.muted }}>
                                     {isDone ? <CheckCircle2 size={13} /> : <Circle size={13} />} {isDone ? "خلصتها" : "علّمها خلصت"}
                                   </button>
-                                  {hasQuiz && (
-                                    <button onClick={() => { setQuizOpenFor(l.id); setQuizAnswers({}); setQuizResult(null); }} className="flex items-center gap-1" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, cursor: "pointer", color: COLORS.ink }}>
-                                      <ClipboardCheck size={13} /> ابدأ الاختبار
+                                  {l.homework ? (
+                                    <button onClick={() => setHomeworkModal(l.homework)} style={{ ...sectionRow, cursor: "pointer" }}>
+                                      <img src={l.homework} alt="الواجب" style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 9, flexShrink: 0 }} />
+                                      <span style={{ flex: 1 }}>
+                                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>الواجب</span>
+                                        <span style={{ display: "block", fontSize: 11.5, color: COLORS.muted }}>شوف واجب المحاضرة</span>
+                                      </span>
+                                      <ChevronLeft size={16} color={COLORS.muted} />
                                     </button>
+                                  ) : (
+                                    <div style={sectionRow}>
+                                      <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.paper, flexShrink: 0 }}><FileCheck size={15} color={COLORS.muted} /></span>
+                                      <span style={{ flex: 1 }}>
+                                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.muted }}>الواجب</span>
+                                        <span style={{ display: "block", fontSize: 11.5, color: COLORS.muted }}>لسه مفيش واجب للمحاضرة دي</span>
+                                      </span>
+                                    </div>
                                   )}
                                   {submissions[l.id]?.grading ? (
-                                    <span className="flex items-center gap-1" style={{ background: COLORS.tealSoft, border: `1px solid ${COLORS.teal}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, color: COLORS.teal }}>
+                                    <div className="flex items-center gap-1" style={{ background: COLORS.tealSoft, border: `1px solid ${COLORS.teal}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, color: COLORS.teal }}>
                                       <FileCheck size={13} /> الواجب اتصحح{submissions[l.id].grading.score ? `: ${submissions[l.id].grading.score}` : ""}
-                                    </span>
+                                    </div>
                                   ) : submissions[l.id]?.answer ? (
-                                    <span className="flex items-center gap-1" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, color: COLORS.muted }}>
+                                    <div className="flex items-center gap-1" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "7px 10px", fontSize: 11.5, color: COLORS.muted }}>
                                       <FileCheck size={13} /> سلّمت الواجب
-                                    </span>
+                                    </div>
                                   ) : (
-                                    <button onClick={() => { setSubmitPanelOpen(l.id); setSubmitNote(""); }} className="flex items-center gap-1" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: "6px 10px", fontSize: 11.5, cursor: "pointer", color: COLORS.ink }}>
-                                      <Upload size={13} /> سلّم واجبك
+                                    <button onClick={() => { setSubmitPanelOpen(submitPanelOpen === l.id ? null : l.id); setSubmitNote(""); }} style={{ ...sectionRow, cursor: "pointer" }}>
+                                      <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.goldSoft, flexShrink: 0 }}><Upload size={15} color={COLORS.gold} /></span>
+                                      <span style={{ flex: 1 }}>
+                                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>تسليم الواجب</span>
+                                        <span style={{ display: "block", fontSize: 11.5, color: COLORS.muted }}>صوّر واجبك وارفعه</span>
+                                      </span>
+                                      <ChevronLeft size={16} color={COLORS.muted} />
                                     </button>
+                                  )}
+                                  {submitPanelOpen === l.id && (
+                                    <div style={{ background: COLORS.paper, borderRadius: 9, padding: 12, border: `1px dashed ${COLORS.line}` }}>
+                                      <input value={submitNote} onChange={(e) => setSubmitNote(e.target.value)} placeholder="ملاحظة (اختياري)" style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12.5, marginBottom: 8, boxSizing: "border-box", background: COLORS.card }} />
+                                      <label className="flex items-center justify-center gap-2 w-full" style={{ padding: "12px", borderRadius: 8, border: `1.5px dashed ${COLORS.line}`, background: COLORS.card, cursor: "pointer", fontSize: 12.5, color: COLORS.muted }}>
+                                        {submitUploading ? <Loader2 size={15} className="animate-spin" /> : (<><Upload size={14} /> اختار صورة الواجب</>)}
+                                        <input type="file" accept="image/*" hidden onChange={(e) => { submitHomework(l, e.target.files[0]); e.target.value = ""; }} />
+                                      </label>
+                                      <button onClick={() => setSubmitPanelOpen(null)} style={{ marginTop: 8, width: "100%", background: "none", border: "none", color: COLORS.muted, fontSize: 11.5, cursor: "pointer" }}>إلغاء</button>
+                                    </div>
+                                  )}
+                                  {hasQuiz ? (
+                                    <button onClick={() => { setQuizOpenFor(l.id); setQuizAnswers({}); setQuizResult(null); }} style={{ ...sectionRow, cursor: "pointer" }}>
+                                      <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.tealSoft, flexShrink: 0 }}><ClipboardCheck size={15} color={COLORS.teal} /></span>
+                                      <span style={{ flex: 1 }}>
+                                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.ink }}>الامتحان</span>
+                                        <span style={{ display: "block", fontSize: 11.5, color: COLORS.muted }}>{(l.quiz || []).length} سؤال — اختبر نفسك</span>
+                                      </span>
+                                      <ChevronLeft size={16} color={COLORS.muted} />
+                                    </button>
+                                  ) : (
+                                    <div style={sectionRow}>
+                                      <span className="flex items-center justify-center" style={{ width: 34, height: 34, borderRadius: 9, background: COLORS.paper, flexShrink: 0 }}><ClipboardCheck size={15} color={COLORS.muted} /></span>
+                                      <span style={{ flex: 1 }}>
+                                        <span style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: COLORS.muted }}>الامتحان</span>
+                                        <span style={{ display: "block", fontSize: 11.5, color: COLORS.muted }}>لسه مفيش امتحان للمحاضرة دي</span>
+                                      </span>
+                                    </div>
                                   )}
                                 </div>
                               )}
-                              {isUnlocked && submitPanelOpen === l.id && (
-                                <div style={{ marginTop: 10, background: COLORS.paper, borderRadius: 9, padding: 12, border: `1px dashed ${COLORS.line}` }}>
-                                  <input value={submitNote} onChange={(e) => setSubmitNote(e.target.value)} placeholder="ملاحظة (اختياري)" style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12.5, marginBottom: 8, boxSizing: "border-box", background: COLORS.card }} />
-                                  <label className="flex items-center justify-center gap-2 w-full" style={{ padding: "12px", borderRadius: 8, border: `1.5px dashed ${COLORS.line}`, background: COLORS.card, cursor: "pointer", fontSize: 12.5, color: COLORS.muted }}>
-                                    {submitUploading ? <Loader2 size={15} className="animate-spin" /> : (<><Upload size={14} /> اختار صورة الواجب</>)}
-                                    <input type="file" accept="image/*" hidden onChange={(e) => { submitHomework(l, e.target.files[0]); e.target.value = ""; }} />
-                                  </label>
-                                  <button onClick={() => setSubmitPanelOpen(null)} style={{ marginTop: 8, width: "100%", background: "none", border: "none", color: COLORS.muted, fontSize: 11.5, cursor: "pointer" }}>إلغاء</button>
-                                </div>
-                              )}
-                              {isUnlocked && l.homework && (
-                                <div style={{ marginTop: 10 }}>
-                                  <button
-                                    onClick={() => setHomeworkModal(l.homework)}
-                                    className="flex items-center gap-2 w-full"
-                                    style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 9, padding: "8px 10px", cursor: "pointer" }}
-                                  >
-                                    <img src={l.homework} alt="الواجب" style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} />
-                                    <span style={{ fontSize: 12.5, color: COLORS.ink, fontWeight: 700 }}>شوف الواجب</span>
-                                  </button>
-                                </div>
-                              )}
-                              {!isUnlocked && (
-                                <div className="flex gap-2">
-                                  <input value={codeInputs[l.id] || ""} onChange={(e) => setCodeInputs((prev) => ({ ...prev, [l.id]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && tryUnlock(l)} placeholder="اكتب كود المحاضرة" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} style={{ flex: 1, padding: "9px 11px", borderRadius: 9, border: `1px solid ${COLORS.line}`, fontSize: 13.5, boxSizing: "border-box", background: COLORS.card }} />
-                                  <button onClick={() => tryUnlock(l)} style={{ padding: "9px 16px", borderRadius: 9, border: "none", background: COLORS.surface, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>فتح</button>
-                                </div>
-                              )}
-                              {codeErrors[l.id] && <p style={{ color: "#F26D6D", fontSize: 12, marginTop: 6 }}>{codeErrors[l.id]}</p>}
-                              {!isUnlocked && (() => {
-                                const myRequest = myPayments.find((p) => p.subjectName === s.name);
-                                if (myRequest && myRequest.decision?.status !== "rejected") {
-                                  return (
-                                    <div className="flex items-center gap-1" style={{ marginTop: 8, fontSize: 11.5, color: myRequest.decision ? (myRequest.decision.status === "approved" ? COLORS.teal : COLORS.red) : COLORS.gold }}>
-                                      <Wallet size={12} />
-                                      {myRequest.decision ? (myRequest.decision.status === "approved" ? "اتوافق على طلبك، استنى الكود" : "الطلب اترفض") : "طلبك عند المعلم، استنى"}
-                                    </div>
-                                  );
-                                }
-                                return paymentPanelOpen === s.id ? (
-                                  <div style={{ marginTop: 8, background: COLORS.paper, borderRadius: 9, padding: 10, border: `1px dashed ${COLORS.line}` }}>
-                                    <input value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} placeholder="ملاحظة (زي: حولت فودافون كاش)" style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 12, marginBottom: 8, boxSizing: "border-box", background: COLORS.card }} />
-                                    <button onClick={() => sendPaymentRequest(s)} disabled={paymentSending} className="flex items-center justify-center gap-1 w-full" style={{ padding: "8px", borderRadius: 8, border: "none", background: COLORS.gold, color: "#131316", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
-                                      {paymentSending ? <Loader2 size={13} className="animate-spin" /> : "ابعت الطلب"}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button onClick={() => { setPaymentPanelOpen(s.id); setPaymentNote(""); }} className="flex items-center gap-1" style={{ marginTop: 8, background: "none", border: "none", color: COLORS.gold, fontSize: 11.5, cursor: "pointer", textDecoration: "underline" }}>
-                                    <Wallet size={12} /> ملكش كود؟ اطلب فتحها
-                                  </button>
-                                );
-                              })()}
                             </div>
                           );
                         })}
