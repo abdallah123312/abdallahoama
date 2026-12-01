@@ -8,10 +8,10 @@ import { requestNotificationPermission } from "./onesignal";
 import { registerStudent, loginStudent, logout as authLogout, onAuthChange, changePassword } from "./auth";
 
 const COLORS = {
-  ink: "#14342A", inkDeep: "#0C241B", paper: "#F1FAF5", card: "rgba(255,255,255,0.68)",
-  line: "#C9E8D8", red: "#0FB27A", redDark: "#0A8F62", redSoft: "#DFF7EC",
+  ink: "#20204A", inkDeep: "#0C241B", paper: "#FAF6ED", card: "#FFFFFF",
+  line: "#EDE4CF", red: "#0FB27A", redDark: "#0A8F62", redSoft: "#DFF7EC",
   gold: "#FFB020", goldSoft: "#FFF3D6", teal: "#2D9CDB", tealSoft: "#E1F2FB",
-  muted: "#5F7A6E", surface: "#14342A",
+  muted: "#7A7466", surface: "#23235C",
 };
 
 const TEACHER_NAME = "عبدالله أسامة";
@@ -579,7 +579,7 @@ export default function StudentApp() {
 
   if (!entered) {
     return (
-      <div dir="rtl" style={{ minHeight: "100vh", background: "linear-gradient(160deg, #C9F5DF 0%, #E6F9F0 34%, #DFF1FD 78%, #CFE8FC 100%)", backgroundAttachment: "fixed", fontFamily: "'Tajawal', sans-serif", display: "flex", flexDirection: "column" }}>
+      <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif", display: "flex", flexDirection: "column" }}>
         <div style={{ background: "transparent", padding: "30px 20px 40px", position: "relative", overflow: "hidden", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
           <div style={{ position: "absolute", inset: 0, opacity: 0.04, backgroundImage: `repeating-linear-gradient(45deg, #0C241B 0 2px, transparent 2px 40px)` }} />
           <div style={{ position: "relative", marginBottom: 20 }}><LogoMark size={110} /></div>
@@ -609,7 +609,7 @@ export default function StudentApp() {
 
   if (!student) {
     return (
-      <div dir="rtl" style={{ minHeight: "100vh", background: "linear-gradient(160deg, #C9F5DF 0%, #E6F9F0 34%, #DFF1FD 78%, #CFE8FC 100%)", backgroundAttachment: "fixed", fontFamily: "'Tajawal', sans-serif" }}>
+      <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
         <style>{`
           input, select, textarea { color: ${COLORS.ink}; }
           input::placeholder, textarea::placeholder { color: ${COLORS.muted}; opacity: 1; }
@@ -627,7 +627,7 @@ export default function StudentApp() {
 
         <div className="flex items-center justify-center px-6" style={{ paddingTop: 36 }}>
           <div className="w-full" style={{ maxWidth: 380 }}>
-            <div style={{ background: COLORS.card, border: "1px solid rgba(255,255,255,0.9)", borderRadius: 24, padding: 22, boxShadow: "0 18px 34px rgba(16,80,60,0.13)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
+            <div style={{ background: COLORS.card, border: "1px solid rgba(255,255,255,0.9)", borderRadius: 24, padding: 22, boxShadow: "0 18px 34px rgba(101,84,30,0.14)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
               <div className="flex" style={{ marginBottom: 18, background: COLORS.paper, borderRadius: 10, padding: 4 }}>
                 <button
                   onClick={() => { setAuthMode("register"); setAuthError(""); }}
@@ -710,7 +710,7 @@ export default function StudentApp() {
 
   if (!ready) {
     return (
-      <div dir="rtl" style={{ minHeight: "100vh", background: "linear-gradient(160deg, #C9F5DF 0%, #E6F9F0 34%, #DFF1FD 78%, #CFE8FC 100%)", backgroundAttachment: "fixed", fontFamily: "'Tajawal', sans-serif" }}>
+      <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
         <div style={{ background: "linear-gradient(135deg, #0FB27A, #4ADE80)", padding: "26px 16px 30px" }}>
           <div style={{ maxWidth: 760, margin: "0 auto" }} className="flex items-center gap-3">
             <div className="animate-pulse" style={{ width: 50, height: 50, borderRadius: 14, background: "rgba(255,255,255,0.10)" }} />
@@ -730,7 +730,7 @@ export default function StudentApp() {
   }
 
   return (
-    <div dir="rtl" style={{ minHeight: "100vh", background: "linear-gradient(160deg, #C9F5DF 0%, #E6F9F0 34%, #DFF1FD 78%, #CFE8FC 100%)", backgroundAttachment: "fixed", fontFamily: "'Tajawal', sans-serif" }}>
+    <div dir="rtl" style={{ minHeight: "100vh", background: COLORS.paper, fontFamily: "'Tajawal', sans-serif" }}>
       <style>{`
         @keyframes portalOpen { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
         @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -748,10 +748,10 @@ export default function StudentApp() {
             <h1 style={{ fontWeight: 900, fontSize: 24, color: COLORS.ink }}>{PLATFORM_NAME}</h1>
             <p style={{ fontSize: 12.5, color: COLORS.muted }}>مع {myTeacher?.name || "معلمك"}</p>
           </div>
-          <button onClick={openProfile} className="flex items-center justify-center" style={{ marginRight: "auto", background: "rgba(255,255,255,0.65)", border: "1px solid rgba(255,255,255,0.9)", borderRadius: 12, width: 38, height: 38, color: COLORS.ink, boxShadow: "0 8px 18px rgba(16,80,60,0.12)", cursor: "pointer" }} aria-label="الملف الشخصي">
+          <button onClick={openProfile} className="flex items-center justify-center" style={{ marginRight: "auto", background: "rgba(255,255,255,0.65)", border: "1px solid rgba(255,255,255,0.9)", borderRadius: 12, width: 38, height: 38, color: COLORS.ink, boxShadow: "0 8px 18px rgba(101,84,30,0.12)", cursor: "pointer" }} aria-label="الملف الشخصي">
             <Settings size={15} />
           </button>
-          <button onClick={() => requestNotificationPermission(student.grade)} className="flex items-center justify-center" style={{ background: "rgba(255,255,255,0.65)", border: "1px solid rgba(255,255,255,0.9)", borderRadius: 12, width: 38, height: 38, color: COLORS.ink, boxShadow: "0 8px 18px rgba(16,80,60,0.12)", cursor: "pointer" }} aria-label="فعّل الإشعارات">
+          <button onClick={() => requestNotificationPermission(student.grade)} className="flex items-center justify-center" style={{ background: "rgba(255,255,255,0.65)", border: "1px solid rgba(255,255,255,0.9)", borderRadius: 12, width: 38, height: 38, color: COLORS.ink, boxShadow: "0 8px 18px rgba(101,84,30,0.12)", cursor: "pointer" }} aria-label="فعّل الإشعارات">
             <Bell size={15} />
           </button>
         </div>
@@ -767,40 +767,56 @@ export default function StudentApp() {
         )}
         {tab === "home" && (
           <div className="tab-enter">
-            <p style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, marginBottom: 4 }}>أهلاً {student.name} 👋</p>
+            <p style={{ fontSize: 20, fontWeight: 900, color: COLORS.ink, marginBottom: 4 }}>أهلاً يا {student.name} 👋</p>
             <p style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 16 }}>{student.grade} · مع {myTeacher?.name || "معلمك"}</p>
 
             {allLectures.length > 0 && (
-              <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(16,80,60,0.10)", padding: 16, marginBottom: 14 }}>
-                <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: COLORS.ink }}>تقدّمك العام</span>
-                  <span style={{ fontSize: 12.5, color: COLORS.gold, fontWeight: 800 }}>{Math.round((completedCount / allLectures.length) * 100)}٪</span>
-                </div>
-                <div style={{ height: 8, borderRadius: 999, background: COLORS.paper, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${(completedCount / allLectures.length) * 100}%`, background: `linear-gradient(90deg, ${COLORS.redDark}, ${COLORS.gold})`, borderRadius: 999, transition: "width 0.4s" }} />
-                </div>
-                <div className="flex items-center gap-2" style={{ marginTop: 12, flexWrap: "wrap" }}>
-                  <span className="flex items-center gap-1" style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: COLORS.tealSoft, color: COLORS.teal }}><CheckCircle2 size={11} /> خلّصت {completedCount} من {allLectures.length}</span>
-                  <span className="flex items-center gap-1" style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: COLORS.redSoft, color: COLORS.gold }}><Unlock size={11} /> مفتوح لك {openCount} محاضرة</span>
-                  <span className="flex items-center gap-1" style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: COLORS.goldSoft, color: COLORS.gold }}><Trophy size={11} /> {badges.filter((b) => b.earned).length} من {badges.length} شارات</span>
-                </div>
+              <div style={{ marginBottom: 14 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 700, padding: "6px 12px", borderRadius: 999, background: COLORS.goldSoft, color: "#92600A" }}>
+                  <Unlock size={12} /> {openCount > 0 ? `${openCount} محاضرة مفتوحة لك` : "لسه مفيش محاضرات مفتوحة"}
+                </span>
               </div>
             )}
 
-            {nextLecture && (
-              <div style={{ background: COLORS.goldSoft, border: `1px solid ${COLORS.gold}`, borderRadius: 22, padding: 16, marginBottom: 14 }}>
-                <div className="flex items-center gap-1" style={{ fontSize: 11.5, color: COLORS.gold, fontWeight: 800, marginBottom: 6 }}><Play size={12} /> أكمل من حيث وقفت</div>
-                <p style={{ fontSize: 15.5, fontWeight: 800, color: COLORS.ink, marginBottom: 2 }}>{nextLecture.title}</p>
-                <p style={{ fontSize: 12, color: COLORS.muted, marginBottom: 12 }}>{nextSubjectName}</p>
-                {nextIsOpen ? (
-                  <button onClick={() => playLecture(nextLecture)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 999, padding: "10px 18px", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})` }}>
-                    <Play size={13} fill="#fff" /> شغّل المحاضرة
-                  </button>
-                ) : (
-                  <button onClick={() => { setTab("lectures"); setOpenSubject(nextLecture.subjectId); setOpenLecture(nextLecture.id); }} style={{ border: `1px solid ${COLORS.gold}`, borderRadius: 10, padding: "10px 18px", color: COLORS.gold, fontSize: 13, fontWeight: 800, cursor: "pointer", background: "transparent" }}>
-                    افتحها من محاضراتي
-                  </button>
-                )}
+            <div style={{ background: "#23235C", borderRadius: 24, padding: 22, marginBottom: 16, boxShadow: "0 18px 34px rgba(35,35,92,0.28)" }}>
+              {nextLecture ? (
+                <>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: COLORS.gold, marginBottom: 8 }}>{completedCount === 0 ? "ابدأ أول محاضرة" : "أكمل من حيث وقفت"}</div>
+                  <p style={{ fontSize: 21, fontWeight: 900, color: "#FFFFFF", marginBottom: 4, lineHeight: 1.5 }}>{nextLecture.title}</p>
+                  <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.72)", marginBottom: 16 }}>{nextSubjectName}</p>
+                  {nextIsOpen ? (
+                    <button onClick={() => playLecture(nextLecture)} className="flex items-center gap-1" style={{ border: "none", borderRadius: 999, padding: "10px 20px", color: "#23235C", fontSize: 13.5, fontWeight: 800, cursor: "pointer", background: "#FFFFFF" }}>
+                      <Play size={14} fill="#23235C" /> شغّل المحاضرة
+                    </button>
+                  ) : (
+                    <button onClick={() => { setTab("lectures"); setOpenSubject(nextLecture.subjectId); setOpenLecture(nextLecture.id); }} style={{ border: `1.5px solid ${COLORS.gold}`, borderRadius: 999, padding: "10px 20px", color: COLORS.gold, fontSize: 13.5, fontWeight: 800, cursor: "pointer", background: "transparent" }}>
+                      افتحها من محاضراتي
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: COLORS.gold, marginBottom: 8 }}>ابدأ أول محاضرة</div>
+                  <p style={{ fontSize: 21, fontWeight: 900, color: "#FFFFFF", marginBottom: 4, lineHeight: 1.5 }}>محاضراتك في انتظارك</p>
+                  <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.72)" }}>لسه مفيش محاضرات لصفك</p>
+                </>
+              )}
+            </div>
+
+            {allLectures.length > 0 && (
+              <div className="flex items-center gap-3" style={{ marginBottom: 4 }}>
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontSize: 12.5, color: COLORS.muted, marginBottom: 6 }}>خلصت {completedCount} من {allLectures.length} محاضرة متاحة</p>
+                  <div className="flex items-center gap-2">
+                    <div style={{ flex: 1, height: 8, borderRadius: 999, background: "#F1E7CB", overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${(completedCount / allLectures.length) * 100}%`, background: COLORS.gold, borderRadius: 999, transition: "width 0.4s" }} />
+                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: COLORS.ink }}>{Math.round((completedCount / allLectures.length) * 100)}٪</span>
+                  </div>
+                </div>
+                <span className="flex items-center gap-1" style={{ fontSize: 11.5, fontWeight: 700, padding: "8px 12px", borderRadius: 999, background: COLORS.card, border: `1px solid ${COLORS.line}`, color: COLORS.ink, flexShrink: 0 }}>
+                  <Trophy size={13} color={COLORS.gold} /> {badges.filter((b) => b.earned).length} شارات
+                </span>
               </div>
             )}
 
@@ -818,32 +834,29 @@ export default function StudentApp() {
             )}
 
             <div className="flex items-center justify-between" style={{ margin: "18px 0 10px" }}>
-              <span style={{ fontSize: 14.5, fontWeight: 800, color: COLORS.ink }}>موادي</span>
+              <span style={{ fontSize: 16, fontWeight: 900, color: COLORS.ink }}>موادك</span>
               <button onClick={() => setTab("lectures")} style={{ fontSize: 12, color: COLORS.gold, background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>كل المحاضرات</button>
             </div>
             {gradeSubjectsEarly.length === 0 ? (
-              <div className="text-center" style={{ background: COLORS.card, border: `1px dashed ${COLORS.line}`, borderRadius: 16, padding: "30px 20px", color: COLORS.muted }}>
-                <Sparkles size={26} color={COLORS.gold} style={{ margin: "0 auto 10px" }} />
-                <p style={{ fontSize: 13.5 }}>لسه مفيش مواد مضافة — هتظهر هنا أول ما معلمك يضيفها.</p>
-              </div>
+              <p style={{ fontSize: 13.5, color: COLORS.muted, padding: "6px 2px" }}>لسه مفيش مواد متاحة لصفك.</p>
             ) : (
               <div className="flex flex-col" style={{ gap: 10 }}>
                 {gradeSubjectsEarly.map((s) => {
                   const done = s.lectures.filter((l) => progress[l.id]).length;
                   const pct = s.lectures.length ? Math.round((done / s.lectures.length) * 100) : 0;
                   return (
-                    <button key={s.id} onClick={() => { setTab("lectures"); setOpenSubject(s.id); }} className="w-full" style={{ textAlign: "right", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: "13px 15px", cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
+                    <button key={s.id} onClick={() => { setTab("lectures"); setOpenSubject(s.id); }} className="w-full" style={{ textAlign: "right", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 18, padding: "13px 15px", cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: 11, background: COLORS.redSoft, flexShrink: 0 }}>
-                          {s.icon ? <span style={{ fontSize: 19 }}>{s.icon}</span> : <BookOpen size={18} color={COLORS.red} />}
+                        <div className="flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: 13, background: COLORS.goldSoft, flexShrink: 0 }}>
+                          {s.icon ? <span style={{ fontSize: 19 }}>{s.icon}</span> : <BookOpen size={18} color="#B97F0E" />}
                         </div>
                         <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 800, color: COLORS.ink, fontSize: 14.5 }}>{s.name}</div>
                           <div style={{ fontSize: 11.5, color: COLORS.muted }}>{s.lectures.length} محاضرة{done > 0 ? ` · خلّصت ${done}` : ""}</div>
                         </div>
-                        <span style={{ fontSize: 12.5, fontWeight: 800, color: pct === 100 ? COLORS.teal : COLORS.gold }}>{pct}٪</span>
+                        <span style={{ fontSize: 12.5, fontWeight: 800, color: pct === 100 ? COLORS.teal : "#B97F0E" }}>{pct}٪</span>
                       </div>
-                      <div style={{ height: 5, borderRadius: 999, background: COLORS.paper, overflow: "hidden", marginTop: 10 }}>
+                      <div style={{ height: 5, borderRadius: 999, background: "#F1E7CB", overflow: "hidden", marginTop: 10 }}>
                         <div style={{ height: "100%", width: `${pct}%`, background: pct === 100 ? COLORS.teal : COLORS.gold, borderRadius: 999, transition: "width 0.3s" }} />
                       </div>
                     </button>
@@ -851,6 +864,31 @@ export default function StudentApp() {
                 })}
               </div>
             )}
+
+            <div className="flex items-center justify-between" style={{ margin: "20px 0 10px" }}>
+              <span style={{ fontSize: 16, fontWeight: 900, color: COLORS.ink }}>إيه اللي فاتني</span>
+              <button onClick={() => setTab("lectures")} style={{ fontSize: 12, color: COLORS.gold, background: "none", border: "none", cursor: "pointer", fontWeight: 700 }}>شوف الكل</button>
+            </div>
+            {(() => {
+              const missed = allLectures.filter((l) => !progress[l.id] && (!nextLecture || l.id !== nextLecture.id)).slice(0, 3);
+              if (missed.length === 0) return <p style={{ fontSize: 13.5, color: COLORS.muted, padding: "6px 2px" }}>مفيش حاجة فاتتك 🎉</p>;
+              return (
+                <div className="flex flex-col" style={{ gap: 10 }}>
+                  {missed.map((l) => (
+                    <button key={l.id} onClick={() => { setTab("lectures"); setOpenSubject(l.subjectId); setOpenLecture(l.id); }} className="w-full flex items-center gap-3" style={{ textAlign: "right", background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 18, padding: "13px 15px", cursor: "pointer", fontFamily: "'Tajawal', sans-serif" }}>
+                      <div className="flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: 13, background: COLORS.goldSoft, flexShrink: 0 }}>
+                        <Play size={17} color="#B97F0E" />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 800, color: COLORS.ink, fontSize: 14 }}>{l.title}</div>
+                        <div style={{ fontSize: 11.5, color: COLORS.muted }}>{(gradeSubjectsEarly.find((sm) => sm.id === l.subjectId) || {}).name || ""}</div>
+                      </div>
+                      <span style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 999, background: COLORS.goldSoft, color: "#92600A", flexShrink: 0 }}>لسه مخلصتهاش</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -886,7 +924,7 @@ export default function StudentApp() {
             const isOpen = openSubject === s.id || !!query.trim();
             const doneInSubject = s.lectures.filter((l) => progress[l.id]).length;
             return (
-              <div key={s.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(16,80,60,0.10)", overflow: "hidden", borderRight: `4px solid ${COLORS.red}` }}>
+              <div key={s.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(101,84,30,0.10)", overflow: "hidden", borderRight: `4px solid ${COLORS.red}` }}>
                 <button onClick={() => setOpenSubject(isOpen && !query.trim() ? null : s.id)} className="pressable flex items-center justify-between w-full" aria-expanded={isOpen} style={{ padding: "16px 18px", background: "transparent", border: "none", cursor: "pointer", textAlign: "right" }}>
                   <div className="flex items-center gap-3">
                     <div className="flex items-center justify-center" style={{ width: 42, height: 42, borderRadius: 12, background: COLORS.redSoft }}>
@@ -1070,7 +1108,7 @@ export default function StudentApp() {
           <div className="tab-enter">
             <p style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, marginBottom: 16 }}>نتائجي</p>
 
-            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(16,80,60,0.10)", padding: 16, marginBottom: 14 }}>
+            <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(101,84,30,0.10)", padding: 16, marginBottom: 14 }}>
               <div className="flex items-center justify-between" style={{ marginBottom: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: COLORS.ink }}>تقدّمك العام</span>
                 <span style={{ fontSize: 12.5, color: COLORS.gold, fontWeight: 800 }}>{allLectures.length ? Math.round((completedCount / allLectures.length) * 100) : 0}٪</span>
@@ -1150,7 +1188,7 @@ export default function StudentApp() {
           <div className="tab-enter">
             <p style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, marginBottom: 16 }}>حسابي</p>
 
-            <div className="flex items-center gap-3" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(16,80,60,0.10)", padding: 16, marginBottom: 14 }}>
+            <div className="flex items-center gap-3" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(101,84,30,0.10)", padding: 16, marginBottom: 14 }}>
               <div className="flex items-center justify-center" style={{ width: 54, height: 54, borderRadius: "50%", background: COLORS.goldSoft, border: `2px solid ${COLORS.gold}`, fontSize: 22, fontWeight: 900, color: COLORS.gold, flexShrink: 0 }}>
                 {(student.name || "ط").trim().charAt(0)}
               </div>
@@ -1161,7 +1199,7 @@ export default function StudentApp() {
               </div>
             </div>
 
-            <div className="flex flex-col" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(16,80,60,0.10)", overflow: "hidden" }}>
+            <div className="flex flex-col" style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 22, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", boxShadow: "0 14px 28px rgba(101,84,30,0.10)", overflow: "hidden" }}>
               <button onClick={openProfile} className="flex items-center gap-3 w-full" style={{ padding: "15px 16px", background: "none", border: "none", borderBottom: `1px solid ${COLORS.line}`, cursor: "pointer", textAlign: "right", fontFamily: "'Tajawal', sans-serif" }}>
                 <Settings size={17} color={COLORS.gold} /> <span style={{ fontSize: 13.5, fontWeight: 700, color: COLORS.ink }}>تعديل الملف الشخصي</span>
               </button>
@@ -1309,11 +1347,11 @@ export default function StudentApp() {
         </div>
       )}
 
-      <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center" style={{ position: "fixed", bottom: 108, left: 16, width: 48, height: 48, borderRadius: "50%", background: "#22B573", boxShadow: "0 6px 18px rgba(47,143,124,0.4)", zIndex: 40 }}>
+      <a href={SUPPORT_WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center" style={{ position: "fixed", bottom: 84, left: 16, width: 48, height: 48, borderRadius: "50%", background: "#22B573", boxShadow: "0 6px 18px rgba(47,143,124,0.4)", zIndex: 40 }}>
         <MessageCircle size={24} color="#fff" />
       </a>
 
-      <button onClick={() => setChatOpen(true)} className="flex items-center justify-center" style={{ position: "fixed", bottom: 108, right: 16, width: 48, height: 48, borderRadius: "50%", border: "none", background: `linear-gradient(135deg, ${COLORS.red}, ${COLORS.redDark})`, boxShadow: "0 6px 18px rgba(201,162,39,0.40)", zIndex: 40, cursor: "pointer" }} aria-label="اسأل المساعد الذكي">
+      <button onClick={() => setChatOpen(true)} className="flex items-center justify-center" style={{ position: "fixed", bottom: 84, right: 16, width: 48, height: 48, borderRadius: "50%", border: "none", background: COLORS.gold, boxShadow: "0 8px 20px rgba(255,176,32,0.45)", zIndex: 40, cursor: "pointer" }} aria-label="اسأل المساعد الذكي">
         <Bot size={24} color="#191407" />
       </button>
 
@@ -1369,7 +1407,7 @@ export default function StudentApp() {
         </div>
       )}
 
-      <div style={{ position: "fixed", bottom: 12, right: 12, left: 12, maxWidth: 760, margin: "0 auto", background: "rgba(255,255,255,0.85)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.95)", borderRadius: 999, boxShadow: "0 18px 34px rgba(16,80,60,0.20)", zIndex: 45 }}>
+      <div style={{ position: "fixed", bottom: 0, right: 0, left: 0, background: "#FFFFFF", borderTop: "1px solid #EDE4CF", boxShadow: "0 -6px 24px rgba(101,84,30,0.07)", zIndex: 45, paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="flex" style={{ maxWidth: 760, margin: "0 auto" }}>
           {[
             { id: "home", label: "الرئيسية", icon: Home },
@@ -1380,7 +1418,7 @@ export default function StudentApp() {
             const TIcon = t.icon;
             const active = tab === t.id;
             return (
-              <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center justify-center" style={{ flex: 1, padding: "8px 0 7px", margin: "5px 4px", borderRadius: 999, background: active ? "linear-gradient(135deg, #0FB27A, #35C97F)" : "none", border: "none", cursor: "pointer", color: active ? "#FFFFFF" : COLORS.muted, fontFamily: "'Tajawal', sans-serif", boxShadow: active ? "0 8px 16px rgba(15,178,122,0.35)" : "none" }}>
+              <button key={t.id} onClick={() => setTab(t.id)} className="flex flex-col items-center justify-center" style={{ flex: 1, padding: "8px 0 7px", margin: "6px 5px", borderRadius: 18, background: active ? "#FBF0D9" : "none", border: "none", cursor: "pointer", color: active ? COLORS.ink : COLORS.muted, fontFamily: "'Tajawal', sans-serif" }}>
                 <TIcon size={21} />
                 <span style={{ fontSize: 10.5, fontWeight: active ? 800 : 600, marginTop: 3 }}>{t.label}</span>
                 
